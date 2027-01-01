@@ -95,14 +95,16 @@ export class UI {
 
   album(box) {
     const s = this.s, have = G.awardCount(s);
-    box.append(el('h3', '', 'Whale hats')); const hats = el('div', 'grid');
+    const hats = el('div', 'grid');
     for (const h of D.HATS) { const ok = have >= h.need, b = el('button', 'chip' + (s.hat === h.id ? ' on' : '')); b.disabled = !ok; b.append(paint(document.createElement('canvas'), 46, c => { c.translate(23, h.id === 'party' ? 38 : 30); c.scale(.55, .55); if (h.id === 'none') icon2(c, s.sea); else HAT_ART[h.id](c); }), ok ? h.name : `${h.need} awards`); b.onclick = () => this.act.style('hat', h.id); hats.append(b); }
-    box.append(hats, el('h3', '', 'Seas')); const seas = el('div', 'grid');
+    const found = Object.keys(s.treasures).length, tre = el('div'); tre.append(el('h3', '', `Treasures ${found}/${D.TREASURES.length} (+${Math.round(G.treasureBonus(s) * 100)}% earnings)`), el('p', 'note', 'Found by chasing off pirates, catching golden fish and diving.'));
+    D.TREASURE_SETS.forEach((name, i) => { const g = el('div', 'grid four'); for (const q of D.TREASURES.filter(x => x.set === i)) { const ok = s.treasures[q.id], b = el('div', 'chip item' + (ok ? '' : ' no')); b.append(iconCanvas(q.id, 46), ok ? q.name : '???'); g.append(b); } tre.append(el('p', 'note', `<b>${name}</b>: ${G.setDone(s, i) ? 'complete, +15% earnings!' : 'complete the set for +15% earnings'}`), g); });
+    box.append(tre, el('h3', '', 'Whale hats'), hats, el('h3', '', 'Seas')); const seas = el('div', 'grid');
     for (const q of D.SEAS) { const ok = s.dives >= q.dives, b = el('button', 'chip' + (s.sea === q.id ? ' on' : '')); b.disabled = !ok; b.append(paint(document.createElement('canvas'), 46, c => { c.translate(21, 25); icon2(c, q.id); }), ok ? q.name : `${q.dives} dive${q.dives > 1 ? 's' : ''}`); b.onclick = () => this.act.style('sea', q.id); seas.append(b); }
     box.append(seas, el('h3', '', `Awards ${have}/${D.AWARDS.length} (+${have * 2}% earnings)`));
     for (const a of D.AWARDS) { const r = el('div', 'award' + (s.awards[a.id] ? '' : ' no')); r.append(iconCanvas('trophy', 32), el('div', '', `<b>${a.name}</b><span class="ds">${a.desc}</span>`)); box.append(r); }
     box.append(el('h3', '', 'Statistics')); const st = s.stats, t = el('div', 'stats');
-    for (const [k, v] of [['Pearls earned', fmt(s.earned)], ['Best income', fmt(st.best) + '/s'], ['Tickles', fmt(st.clicks)], ['Splash Times', fmt(st.splashes)], ['Golden fish', fmt(st.fish)], ['Deep Dives', fmt(s.dives)], ['Time played', fmtTime(st.time)]]) t.append(el('span', '', k), el('b', '', v));
+    for (const [k, v] of [['Pearls earned', fmt(s.earned)], ['Best income', fmt(st.best) + '/s'], ['Tickles', fmt(st.clicks)], ['Splash Times', fmt(st.splashes)], ['Golden fish', fmt(st.fish)], ['Pirates chased off', fmt(st.pirates)], ['Friendship level', String(s.bond.lvl)], ['Deep Dives', fmt(s.dives)], ['Time played', fmtTime(st.time)]]) t.append(el('span', '', k), el('b', '', v));
     box.append(t);
   }
 
@@ -114,15 +116,24 @@ export class UI {
     dot('up', this.tab === 'up' ? 0 : D.UPGRADES.filter(u => s.pearls >= u.cost && G.upgradeVisible(s, u)).length);
     dot('dive', this.tab === 'dive' ? 0 : D.PERKS.filter(p => G.perk(s, p.id) < p.max && s.stars >= G.perkCost(s, p.id)).length || (G.starsFor(s.run) >= Math.max(5, s.starsTotal) ? '!' : 0));
     this.tabs.dive.b.hidden = !(s.dives || s.run >= 2e6);
-    set($('rate'), `${fmt(G.pps(s))} per second`);
+    this.updatePowers(); set($('rate'), `${fmt(G.pps(s))} per second`);
     const g = G.currentGoal(s), ready = G.goalReady(s); $('goal').hidden = !g;
     if (g) { cls($('goal'), 'ready', ready); const have = Math.min(g.n, g.get(s)); set($('goal-text'), ready ? 'Goal complete! Tap to collect' : g.text + (g.n > 1 ? ` (${fmt(have)}/${fmt(g.n)})` : '')); set($('goal-prize'), '+' + fmt(G.goalReward(s))); $('goal-fill').style.transform = `scaleX(${have / g.n})`; }
     const due = G.giftReady(s) || s.quests.ids.some(id => G.questReady(s, id)); $('btn-gift').hidden = s.stats.clicks < 30; $('gift-dot').hidden = !due; cls($('btn-gift'), 'ready', due);
     const key = Object.keys(s.buffs).map(b => b + Math.ceil(s.buffs[b])).join();
-    if (key !== this.buffKey) { const box = $('buffs'); this.buffKey = key; for (const c of [...box.children]) if (!s.buffs[c.dataset.b]) c.remove(); for (const b in s.buffs) { let c = box.querySelector(`[data-b=${b}]`); if (!c) { c = el('span', 'buff'); c.dataset.b = b; box.append(c); } const d = G.BUFFS[b]; c.textContent = b === 'splash' ? `${d.name}! ${Math.ceil(s.buffs[b])}s` : `${d.name} x${d.pps > 1 ? d.pps : d.click} ${Math.ceil(s.buffs[b])}s`; } }
+    if (key !== this.buffKey) { const box = $('buffs'); this.buffKey = key; for (const c of [...box.children]) if (!s.buffs[c.dataset.b]) c.remove(); for (const b in s.buffs) { let c = box.querySelector(`[data-b=${b}]`); if (!c) { c = el('span', 'buff'); c.dataset.b = b; box.append(c); } const d = G.BUFFS[b]; c.textContent = d.pps * d.click === 1 || b === 'splash' ? `${d.name}! ${Math.ceil(s.buffs[b])}s` : `${d.name} x${d.pps > 1 ? d.pps : d.click} ${Math.ceil(s.buffs[b])}s`; } }
+  }
+  buildPowers() {
+    this.pw = {}; for (const p of D.POWERS) { const b = el('button', 'round power'); b.setAttribute('aria-label', p.name); b.title = p.name; b.hidden = true; const sp = el('span'); b.append(iconCanvas(p.id, 42), sp); b.onclick = () => this.act.power(p.id); $('powers').append(b); this.pw[p.id] = { b, sp }; }
+  }
+  updatePowers() {
+    const s = this.s; if (!this.pw) this.buildPowers();
+    for (const p of D.POWERS) { const r = this.pw[p.id], c = s.cool[p.id] || 0, on = !!s.buffs[p.id]; r.b.hidden = !G.powerOpen(s, p); cls(r.b, 'ready', !c); cls(r.b, 'on', on); set(r.sp, on || !c ? '' : Math.ceil(c) + 's'); }
+    $('btn-bond').hidden = s.stats.clicks < 10; set($('bond-lvl'), String(s.bond.lvl)); $('bond-bar').firstChild.style.transform = `scaleX(${Math.min(1, s.bond.xp / D.bondNeed(s.bond.lvl))})`;
   }
   /** Per-frame values that must feel smooth. */
-  frame() {
+  frame(pulse = 0) {
+    if (pulse !== this.lastPulse) { this.lastPulse = pulse; $('count').style.transform = pulse ? `scale(${1 + pulse * .07})` : ''; }
     const s = this.s, hot = !!s.buffs.splash; set($('pearls'), fmt(s.pearls));
     $('meter-fill').style.transform = `scaleX(${hot ? Math.min(1, s.buffs.splash / G.splashLength(s)) : s.meter})`; cls($('meter'), 'hot', hot); set($('meter-text'), hot ? 'SPLASH TIME! Tickle fast!' : 'Giggle meter');
   }

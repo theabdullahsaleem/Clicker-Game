@@ -5,15 +5,15 @@ export const ADS_ENABLED = false;
 
 export const WORKERS = [
   { id: 'crab',       name: 'Coin Crab',      base: 12,     pps: 0.3,    desc: 'Pinches pearls off the beach' },
-  { id: 'gull',       name: 'Gull Courier',   base: 110,    pps: 2,      desc: 'Air mail, mostly pearls' },
-  { id: 'palm',       name: 'Pearl Palm',     base: 1100,   pps: 11,     desc: 'Grows pearls, not coconuts' },
-  { id: 'penguin',    name: 'Penguin Angler', base: 13e3,   pps: 62,    desc: 'Patient. Very patient' },
-  { id: 'tug',        name: 'Tiny Tugboat',   base: 150e3,  pps: 340,    desc: 'Hauls pearls by the crate' },
-  { id: 'mill',       name: 'Breeze Mill',    base: 1.9e6,  pps: 2000,   desc: 'Polishes pearls with sea wind' },
-  { id: 'lighthouse', name: 'Lighthouse',     base: 26e6,   pps: 12e3,   desc: 'Guides lost treasure home' },
-  { id: 'sub',        name: 'Pocket Sub',     base: 380e6,  pps: 75e3,  desc: 'Scoops up the deep stuff' },
-  { id: 'balloon',    name: 'Cloud Balloon',  base: 6e9,    pps: 480e3,    desc: 'Finds pearls above the rain' },
-  { id: 'castle',     name: 'Sky Castle',     base: 100e9,  pps: 3.2e6,   desc: 'Royalty pays very well' },
+  { id: 'gull',       name: 'Gull Courier',   base: 110,    pps: 1.6,      desc: 'Air mail, mostly pearls' },
+  { id: 'palm',       name: 'Pearl Palm',     base: 1100,   pps: 8,     desc: 'Grows pearls, not coconuts' },
+  { id: 'penguin',    name: 'Penguin Angler', base: 13e3,   pps: 42,    desc: 'Patient. Very patient' },
+  { id: 'tug',        name: 'Tiny Tugboat',   base: 150e3,  pps: 210,    desc: 'Hauls pearls by the crate' },
+  { id: 'mill',       name: 'Breeze Mill',    base: 1.9e6,  pps: 1150,   desc: 'Polishes pearls with sea wind' },
+  { id: 'lighthouse', name: 'Lighthouse',     base: 26e6,   pps: 6500,   desc: 'Guides lost treasure home' },
+  { id: 'sub',        name: 'Pocket Sub',     base: 380e6,  pps: 38e3,  desc: 'Scoops up the deep stuff' },
+  { id: 'balloon',    name: 'Cloud Balloon',  base: 6e9,    pps: 220e3,    desc: 'Finds pearls above the rain' },
+  { id: 'castle',     name: 'Sky Castle',     base: 100e9,  pps: 1.3e6,   desc: 'Royalty pays very well' },
 ];
 export const COST_GROWTH = 1.15;
 // Owning this many of a worker doubles its output.
@@ -96,7 +96,8 @@ export const GOALS = [
   { text: 'Fill the giggle meter', n: 1, get: s => s.stats.splashes },
   upg(1),
   own('gull', 1, 'Hire a Gull Courier'),
-  own('crab', 10),
+  { text: 'Reach friendship level 2', n: 2, get: s => s.bond.lvl },
+  { text: 'Use a whale power', n: 1, get: s => s.stats.powers },
   own('gull', 5),
   upg(3),
   own('palm', 1, 'Plant a Pearl Palm'),
@@ -105,10 +106,12 @@ export const GOALS = [
   own('gull', 15),
   own('penguin', 1, 'Invite a Penguin Angler'),
   upg(8),
+  { text: 'Chase off a pirate ship', n: 1, get: s => s.stats.pirates },
   own('penguin', 10),
   own('tug', 1, 'Launch a Tiny Tugboat'),
   { text: 'Tickle the whale 500 times', n: 500, get: s => s.stats.clicks },
   own('tug', 10),
+  { text: 'Find 3 treasures', n: 3, get: s => Object.keys(s.treasures).length },
   own('mill', 1, 'Build a Breeze Mill'),
   { text: 'Trigger Splash Time 10 times', n: 10, get: s => s.stats.splashes },
   own('mill', 10),
@@ -130,6 +133,25 @@ export const GOALS = [
   { text: 'Complete 10 Deep Dives', n: 10, get: s => s.dives },
 ];
 
+// Friendship with the whale: it grows with every tickle and is never lost.
+export const BOND_EARN = 0.02;
+export const bondNeed = lvl => Math.round(100 * Math.pow(1.45, lvl - 1));
+/** Powers unlocked by friendship. time = seconds active, cool = seconds to recharge. */
+export const POWERS = [
+  { id: 'party', lvl: 2, name: 'Bubble Party', time: 10, cool: 75, desc: 'Bubbles tickle the whale for you, 12 times a second' },
+  { id: 'rain', lvl: 4, name: 'Pearl Rain', time: 0, cool: 180, desc: 'Collect 60 seconds of income at once' },
+  { id: 'song', lvl: 6, name: 'Whale Song', time: 20, cool: 300, desc: 'The whole crew earns x3' },
+];
+/** Treasures come from pirates, golden fish and Deep Dives. */
+export const TREASURES = [
+  { id: 'conch', name: 'Singing Conch', set: 0 }, { id: 'bottle', name: 'Lost Letter', set: 0 }, { id: 'compass', name: 'Lucky Compass', set: 0 }, { id: 'anchor', name: 'Tiny Anchor', set: 0 },
+  { id: 'ring', name: 'Mermaid Ring', set: 1 }, { id: 'goblet', name: 'Royal Goblet', set: 1 }, { id: 'coins', name: 'Pirate Gold', set: 1 }, { id: 'mask', name: 'Jade Mask', set: 1 },
+  { id: 'trident', name: 'Sea Trident', set: 2 }, { id: 'music', name: 'Music Box', set: 2 }, { id: 'globe', name: 'Star Globe', set: 2 }, { id: 'egg', name: 'Dragon Egg', set: 2 },
+];
+export const TREASURE_SETS = ['Beachcomber', 'Treasure Hunter', 'Legends of the Sea'];
+export const TREASURE_BONUS = 0.03;
+export const SET_BONUS = 0.15;
+
 // Three of these are picked each day. `key` is the counter that is measured.
 export const QUESTS = [
   { id: 'tickle', key: 'clicks', n: 300, text: 'Tickle the whale 300 times', icon: 'hand' },
@@ -137,6 +159,8 @@ export const QUESTS = [
   { id: 'fish', key: 'fish', n: 3, text: 'Tap 3 golden fish', icon: 'goldfish' },
   { id: 'hire', key: 'hired', n: 40, text: 'Hire 40 crew', icon: 'crab' },
   { id: 'upgrade', key: 'upgrades', n: 6, text: 'Buy 6 upgrades', icon: 'upgrade' },
+  { id: 'pirate', key: 'pirates', n: 1, text: 'Chase off a pirate ship', icon: 'pirate' },
+  { id: 'power', key: 'powers', n: 3, text: 'Use 3 whale powers', icon: 'party' },
 ];
 export const QUEST_STARS = 2;
 
@@ -162,6 +186,12 @@ export const AWARDS = [
   A('f2', 'Golden Touch', 'Tap 25 golden fish', s => s.stats.fish >= 25),
   A('d1', 'Deep Diver', 'Take a Deep Dive', s => s.dives >= 1),
   A('d2', 'World Traveller', 'Take 5 Deep Dives', s => s.dives >= 5),
+  A('b1', 'Good Friends', 'Reach friendship level 5', s => s.bond.lvl >= 5),
+  A('b2', 'Soulmates', 'Reach friendship level 15', s => s.bond.lvl >= 15),
+  A('p1', 'Not Today!', 'Chase off a pirate ship', s => s.stats.pirates >= 1),
+  A('p2', 'Terror of Pirates', 'Chase off 15 pirate ships', s => s.stats.pirates >= 15),
+  A('r1', 'Collector', 'Find 6 treasures', s => Object.keys(s.treasures).length >= 6),
+  A('r2', 'Museum of the Sea', 'Find every treasure', s => Object.keys(s.treasures).length >= 12),
   A('g1', 'Regular Visitor', 'Open 3 daily gifts', s => s.stats.gifts >= 3),
   A('g2', 'Best Friends', 'Open 7 daily gifts', s => s.stats.gifts >= 7),
 ];

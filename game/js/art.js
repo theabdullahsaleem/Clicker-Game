@@ -142,7 +142,38 @@ function palmTree(c) {
     c.restore();
 }
 
+const house = roof => c => { S(c, 'M-15 0L-15 -20L15 -20L15 0Z', '#fff6e2'); S(c, 'M-20 -18L0 -37L20 -18Z', roof); S(c, 'M-4 0L-4 -11C-4 -15 5 -15 5 -11L5 0Z', '#8d5a34', 2.2); E(c, -9, -11, 2.8, 3.2, '#8fe0ff', 1.8); S(c, 'M9 -30L9 -39L14 -39L14 -25', '#c98a4b', 2.2); };
+export const HOUSES = [house('#ff7b54'), house('#5b8cf5'), house('#9b6bff')];
+export function pirate(c, t, part = direct(c)) {
+  part('pirate', [-84, -124, 172, 156], c => {
+    S(c, 'M-4 -14L-4 -116M38 -14L38 -92', null, 6, '#7a4a2a'); S(c, 'M-4 -116L22 -109L-4 -101Z', '#ff4d6d', 2.5);
+    S(c, 'M-38 -98C-20 -92 14 -92 32 -98C38 -74 38 -54 30 -34C10 -42 -18 -42 -38 -34C-28 -56 -28 -78 -38 -98Z', '#3a3550'); S(c, 'M40 -82C52 -78 62 -78 70 -82C76 -64 74 -46 68 -32C58 -36 48 -36 38 -32C44 -48 44 -66 40 -82Z', '#4d466b');
+    E(c, -3, -70, 13, 12, '#fff', 0); S(c, 'M-10 -61L4 -61L3 -53L-9 -53Z', '#fff', 0); E(c, -8, -70, 3.4, 4, INK, 0); E(c, 3, -70, 3.4, 4, INK, 0); S(c, 'M-20 -50L14 -42M-20 -42L14 -50', null, 4, '#fff');
+    S(c, 'M-76 -36C-60 -34 -56 -18 -44 -16L50 -16C60 -18 62 -30 78 -32C76 4 58 24 34 26L-32 26C-58 24 -74 0 -76 -36Z', '#a8653a', 4); S(c, 'M-62 -4L66 -4M-50 10L54 10', null, 3, '#7a4a2a');
+    for (const x of [-30, 0, 30]) { E(c, x, 2, 7, 7, '#3a3550', 2.5); E(c, x, 2, 3.4, 3.4, '#11162e', 0); } E(c, -74, -38, 6, 6, '#ffcf4a', 2.5);
+  });
+}
+/** Twelve collectable treasures, drawn in a 64 unit box. */
+export const TREASURE_ART = {
+  conch: c => { S(c, 'M-26 12C-28 -12 -6 -28 12 -24C28 -20 30 0 18 10C8 18 -8 14 -8 4C-8 -4 2 -8 8 -2L-4 24C-14 26 -24 22 -26 12Z', '#ffb59a'); S(c, 'M-18 8C-16 -6 -2 -16 10 -14', null, 3, '#e2795c'); },
+  bottle: c => { at(c, 0, 0, .5, 1, 1, () => { S(c, 'M-6 -28L6 -28L6 -14C14 -10 15 -4 15 2L15 26L-15 26L-15 2C-15 -4 -14 -10 -6 -14Z', '#a9ecd2'); S(c, 'M-8 -2L8 -2L8 18L-8 18Z', '#fff6d6', 2); S(c, 'M-7 -33L7 -33L6 -25L-6 -25Z', '#c98a4b', 2.5); }); },
+  compass: c => { E(c, 0, 2, 26, 26, '#ffcf4a'); E(c, 0, 2, 19, 19, '#fff', 2.5); at(c, 0, 2, .6, 1, 1, () => { S(c, 'M0 -16L5 0L-5 0Z', '#ff4d6d', 2); S(c, 'M0 16L5 0L-5 0Z', '#3b8cf5', 2); }); },
+  anchor: c => { S(c, 'M0 -18L0 24M-12 -8L12 -8M-24 6C-22 20 -10 26 0 26C10 26 22 20 24 6', null, 11); S(c, 'M0 -18L0 24M-12 -8L12 -8M-24 6C-22 20 -10 26 0 26C10 26 22 20 24 6', null, 5.5, '#b8c6dd'); E(c, 0, -24, 6, 6, null, 8); E(c, 0, -24, 6, 6, null, 3.5, 0, '#b8c6dd'); },
+  ring: c => { E(c, 0, 10, 17, 17, null, 12); E(c, 0, 10, 17, 17, null, 6, 0, '#ffcf4a'); S(c, 'M-13 -18L-6 -27L6 -27L13 -18L0 -4Z', '#4cc8ff'); S(c, 'M-5 -18L0 -8L5 -18', null, 2, '#fff'); },
+  goblet: c => { S(c, 'M-18 -26L18 -26C19 -4 10 4 4 6L4 18L14 22L14 28L-14 28L-14 22L-4 18L-4 6C-10 4 -19 -4 -18 -26Z', '#ffcf4a'); E(c, 0, -10, 5, 6, '#ff4d6d', 2.5); },
+  coins: c => { for (const [x, y] of [[-10, 20], [12, 20], [0, 10], [-12, 0], [8, -2], [-2, -14]]) E(c, x, y, 15, 7, '#ffcf4a', 2.5); },
+  mask: c => { S(c, 'M-20 -26C-8 -32 8 -32 20 -26C24 0 14 24 0 30C-14 24 -24 0 -20 -26Z', '#58d6a8'); E(c, -8, -6, 5, 6, INK, 0); E(c, 8, -6, 5, 6, INK, 0); S(c, 'M-9 12C-3 18 3 18 9 12M0 -24L0 2', null, 3); },
+  trident: c => { const d = 'M0 30L0 -28M-15 -22C-16 -4 -8 0 0 0C8 0 16 -4 15 -22'; S(c, d, null, 11); S(c, d, null, 5.5, '#ffcf4a'); },
+  music: c => { S(c, 'M-24 -4L24 -4L24 24L-24 24Z', '#c76bff'); S(c, 'M-24 -4L-18 -26L30 -26L24 -4Z', '#e0a8ff'); S(c, 'M-4 16L-4 4L8 2L8 14', null, 3, '#fff'); E(c, -7, 16, 3.6, 3, '#fff', 0); E(c, 5, 14, 3.6, 3, '#fff', 0); },
+  globe: c => { S(c, 'M-18 18L18 18L22 29L-22 29Z', '#8d5a34'); E(c, 0, -4, 24, 24, '#33439c'); for (const [x, y, r] of [[-8, -12, 5], [9, -2, 4], [-4, 6, 3], [8, -16, 2.5]]) star(c, x, y, r, '#fff3a8', 0, .4); E(c, -11, -15, 4, 7, 'rgba(255,255,255,.5)', 0, .6); },
+  egg: c => { S(c, 'M0 -30C16 -28 24 -6 22 8C20 22 10 29 0 29C-10 29 -20 22 -22 8C-24 -6 -16 -28 0 -30Z', '#7fe0ff'); S(c, 'M-21 4L-10 -4L0 5L10 -4L21 4', null, 3.5, '#fff'); E(c, -8, 16, 3, 3, '#ff8fc0', 0); E(c, 8, 17, 3, 3, '#ff8fc0', 0); E(c, 0, -16, 3.5, 3.5, '#ffcf4a', 0); },
+};
 export const ICON_ART = {
+  bond: c => { S(c, 'M0 28C-42 2 -30 -30 -10 -26C-4 -25 0 -20 0 -16C0 -20 4 -25 10 -26C30 -30 42 2 0 28Z', '#ff5d92'); E(c, -13, -12, 4, 7, 'rgba(255,255,255,.6)', 0, .5); },
+  party: c => { for (const [x, y, r] of [[-8, 4, 19], [16, -12, 12], [13, 18, 8]]) { E(c, x, y, r, r, '#bdeeff'); E(c, x - r * .35, y - r * .4, r * .25, r * .2, '#fff', 0); } },
+  rain: c => { E(c, -12, -12, 14, 12, '#fff'); E(c, 11, -14, 16, 14, '#fff'); E(c, 0, -8, 24, 9, '#fff', 0); for (const [x, y] of [[-15, 12], [1, 20], [16, 10]]) pearl(c, x, y, 7); },
+  song: c => { const d = 'M-10 18L-10 -18L18 -24L18 12'; S(c, d, null, 10); S(c, d, null, 4.5, '#c79bff'); E(c, -17, 19, 9, 7, '#c79bff', 3); E(c, 11, 13, 9, 7, '#c79bff', 3); },
+  pirate: c => at(c, 0, 20, 0, .42, .42, () => pirate(c, 0)),
   pearl: c => { pearl(c, 0, 0, 26); },
   star: c => starfish(c, 0, 2, 30),
   hand: c => { at(c, 0, 2, .5, 1, 1, () => { S(c, 'M0 34C-3 12 -4 2 0 -8', null, 5); S(c, 'M0 18C-8 17 -14 12 -16 5L-9 5L-18 -4L-10 -5L-17 -16C-12 -28 -4 -35 4 -40C14 -32 18 -22 18 -12L10 -7L18 -3C17 4 14 10 10 13L5 9C5 13 3 17 0 18Z', '#ff8fb8'); S(c, 'M0 18C-1 0 0 -16 3 -28', null, 3, '#c9457c'); }); },
@@ -170,7 +201,7 @@ const ICON_FIT = { crab: [1.25, 20], gull: [.85, 9], palm: [.75, 42], penguin: [
 export function icon(c, name, size, t = .2) {
   c.save(); c.translate(size / 2, size / 2); c.scale(size / 76, size / 76);
   if (WORKER_ART[name]) { const [k, y] = ICON_FIT[name]; c.scale(k, k); c.translate(0, y); WORKER_ART[name](c, t); }
-  else ICON_ART[name](c, t);
+  else (ICON_ART[name] || TREASURE_ART[name])(c, t);
   c.restore();
 }
 
@@ -180,54 +211,87 @@ export const WHALE = {
   candy: ['#ffa3d1', '#e566ac', '#fff0f8'], night: ['#8b7bf0', '#4d3fb8', '#e3deff'],
 };
 const PATCH = { tropic: ['#ffe2a0', '#6fd37a', '#48b567'], sunset: ['#ffd29a', '#a9cf5f', '#7fb04a'], arctic: ['#cfe8f5', '#ffffff', '#d5ecfa'], candy: ['#fff0c9', '#9df0d0', '#62d3ae'], night: ['#cdb7ff', '#57c9a8', '#369a8b'] };
-const BODY = 'M-236 -22C-214 -14 -196 -42 -176 -66C-140 -106 -60 -122 30 -122C130 -122 222 -96 246 -24C262 26 236 78 176 104C110 130 -40 134 -124 96C-186 68 -226 22 -236 -22Z';
-const BELLY = 'M250 8C254 48 226 82 176 104C110 130 -40 134 -124 96C-150 84 -172 68 -190 50C-120 66 -40 74 40 66C130 60 200 40 250 8Z';
+const BODY = 'M-240 -74C-222 -44 -200 -46 -172 -72C-130 -109 -60 -127 30 -129C150 -131 246 -92 253 -8C258 62 214 112 110 119C10 125 -90 117 -150 76C-198 43 -240 -4 -262 -60Z';
+const BELLY = 'M262 0C236 36 196 46 150 48C60 54 -60 52 -130 30C-170 18 -206 -2 -236 -34C-214 20 -180 56 -150 76C-90 117 10 125 110 119C214 112 258 62 262 0Z';
+const FLUKES = 'M6 10C-4 2 -10 -2 -18 -2C-52 6 -84 -8 -94 -44C-60 -58 -26 -46 -10 -24C-10 -56 12 -84 50 -88C64 -54 48 -18 20 -4C14 0 12 4 6 10Z';
+const FLIPPER = 'M34 -16C22 10 -12 48 -60 62C-76 66 -84 54 -75 42C-56 18 -44 -10 -16 -26C4 -36 40 -34 34 -16Z';
 /** Height of the whale's back at x, used to stand things on it. */
-export const backY = x => -127 + Math.pow(Math.abs(x + 20) / 150, 3) * 26;
+export const backY = x => -134 + Math.pow((x - 40) / 180, 2) * 40;
+/** Where pearls come out. */
+export const HOLE = [146, -122];
+/** How far the tail is pushed up or down at x. The front of the whale stays still. */
+const tailBend = (x, t, happy) => { const q = Math.max(0, (-165 - x) / 85); return q * q * (sin(t * 1.9 + q * .9) * 13 + happy * sin(t * 15 - q) * 8); };
+/** Move every point of a path up or down by off(x). Keeps curves smooth, unlike slicing a bitmap. */
+const bendPath = (d, off) => new Path2D(d.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, x, y) => `${x} ${(+y + off(+x)).toFixed(2)}`));
+const TAIL_CUT = -150;
 
-/** m: { t, squash, happy, sleepy, blink, sea, hat, look } */
+function bigEye(c, x, y, k, lx, ly) {
+  E(c, x, y, 14.5 * k, 18.5 * k, '#fff', 3.5);
+  c.save(); c.beginPath(); c.ellipse(x, y, 13 * k, 17 * k, 0, 0, 7); c.clip();
+  const px = x + lx * 4 * k, py = y + 1 + ly * 5 * k; E(c, px, py, 11 * k, 14.5 * k, '#22305f', 0); E(c, px, py + 6 * k, 8 * k, 7 * k, '#3f66c4', 0);
+  E(c, px + 3.6 * k, py - 6 * k, 4.6 * k, 5.4 * k, '#fff', 0); E(c, px - 4 * k, py + 5.5 * k, 2.4 * k, 2.6 * k, 'rgba(255,255,255,.9)', 0); c.restore();
+}
+const line = (c, w, fn, color = INK) => { c.beginPath(); fn(); c.lineWidth = w; c.strokeStyle = color; c.lineCap = c.lineJoin = 'round'; c.stroke(); };
+
+/** m: { t, squash, tilt, happy 0..1, mood, blink, sea, hat, look: [x, y], part, warp } */
 export function whale(c, m, onBack) {
-  const part = m.part || direct(c), [hi, lo, belly] = WHALE[m.sea], t = m.t, wag = sin(t * 2) * .1 + m.happy * sin(t * 14) * .16;
-  c.save(); c.scale(1 + m.squash * .07, 1 - m.squash * .11);
-  c.save(); c.translate(-222, -24); c.rotate(wag); part('tail', [-96, -102, 136, 130], c => {
-  const g0 = c.createLinearGradient(0, -90, 0, 20); g0.addColorStop(0, hi); g0.addColorStop(1, lo);
-  S(c, 'M22 22C-10 16 -30 -6 -34 -34C-58 -30 -88 -48 -92 -84C-66 -84 -42 -74 -30 -54C-26 -78 -4 -98 24 -96C26 -66 6 -42 -14 -36C-10 -16 10 -14 34 -22Z', g0, 4); }); c.restore();
-  part('body', [-242, -140, 502, 272], c => {
-  const g = c.createLinearGradient(0, -125, 0, 110); g.addColorStop(0, hi); g.addColorStop(1, lo);
-  S(c, BODY, g, 0);
-  c.save(); c.clip(path(BODY)); S(c, BELLY, belly, 0);
-  c.globalAlpha = .18; S(c, 'M240 34C180 72 60 92 -60 84M232 56C170 90 60 106 -50 98M216 78C160 104 80 116 -20 112', null, 4, lo); c.globalAlpha = 1;
-  E(c, 120, -100, 70, 12, 'rgba(255,255,255,.28)', 0, .1);
-  for (const [x, y, r] of [[-120, -30, 9], [-96, -12, 6], [-142, -8, 5], [-70, -38, 5]]) E(c, x, y, r, r * .8, 'rgba(255,255,255,.22)', 0);
-  c.restore(); S(c, BODY, null, 4); });
-  // fin
-  c.save(); c.translate(20, 62); c.rotate(sin(t * 1.6) * .12 + m.happy * sin(t * 16) * .25); part('fin', [-90, -28, 104, 82], c => S(c, 'M-22 -6C-30 24 -62 50 -84 48C-70 22 -54 -2 -24 -18C-8 -24 12 -12 6 2C0 10 -14 8 -22 -6Z', lo, 4)); c.restore();
+  const part = m.part || direct(c), [hi, lo, belly] = WHALE[m.sea], t = m.t, happy = m.happy, laugh = Math.abs(sin(t * 11)) * happy, mood = m.mood || 'calm', breathe = sin(t * 1.3) * .012;
+  c.save(); c.rotate(m.tilt || 0); c.scale(1 + m.squash * .06 - breathe * .5, 1 - m.squash * .1 + breathe);
+  const skin = (c, off) => {
+    const body = off ? bendPath(BODY, off) : path(BODY), under = off ? bendPath(BELLY, off) : path(BELLY), dy = off ? off(-250) : 0, turn = off ? -Math.atan((off(-250) - off(-215)) / 35) : 0;
+    const g = c.createLinearGradient(0, -130, 0, 120); g.addColorStop(0, hi); g.addColorStop(.75, lo); g.addColorStop(1, lo);
+    // far flipper, flukes, body
+    at(c, 196, 92, -.9, .62, .62, () => S(c, FLIPPER, lo, 6));
+    // One outline around tail and body together, then the fills on top, so no seam shows at the join.
+    const tailG = c.createLinearGradient(0, -66, 0, 184); tailG.addColorStop(0, hi); tailG.addColorStop(.75, lo); tailG.addColorStop(1, lo);
+    at(c, -250, -64 + dy, -.12 + turn, 1, 1, () => S(c, FLUKES, null, 8.5));
+    c.lineWidth = 8.5; c.strokeStyle = INK; c.lineJoin = c.lineCap = 'round'; c.stroke(body);
+    at(c, -250, -64 + dy, -.12 + turn, 1, 1, () => { S(c, FLUKES, tailG, 0); S(c, 'M-76 -38C-54 -36 -34 -28 -20 -14M40 -74C34 -52 20 -32 4 -18', null, 4, 'rgba(255,255,255,.28)'); });
+    c.fillStyle = g; c.fill(body); c.save(); c.clip(body);
+    // soft light from above
+    const top = c.createRadialGradient(90, -150, 10, 90, -150, 230); top.addColorStop(0, 'rgba(255,255,255,.42)'); top.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = top; c.fillRect(-270, -140, 540, 280);
+    c.fillStyle = belly; c.fill(under);
+    c.globalAlpha = .3; S(c, 'M244 40C190 78 60 86 -96 62M226 66C168 98 50 104 -84 84M196 90C140 112 40 116 -50 104', null, 4, lo); c.globalAlpha = 1;
+    const sh = c.createLinearGradient(0, 40, 0, 124); sh.addColorStop(0, 'rgba(20,40,110,0)'); sh.addColorStop(1, 'rgba(20,40,110,.28)'); c.fillStyle = sh; c.fillRect(-270, 30, 540, 100);
+    // speckles that get smaller towards the face
+    for (const [x, y, r] of [[-176, -38, 7], [-150, -52, 11], [-146, -24, 6], [-118, -44, 7], [-96, -66, 10], [-84, -36, 5], [-54, -58, 6], [-20, -74, 7], [20, -66, 4]]) E(c, x, y, r, r * .78, 'rgba(255,255,255,.26)', 0, -.3);
+    c.restore();
+    S(c, 'M230 -52C212 -82 190 -96 168 -103', null, 6, 'rgba(255,255,255,.5)');
+  };
+  const box = [-352, -164, 620, 300];
+  if (m.front) {
+    // The tail is redrawn every frame; the rest of the body comes from a cached bitmap.
+    c.save(); c.beginPath(); c.rect(-380, -220, 380 + TAIL_CUT + 1, 400); c.clip(); skin(c, x => tailBend(x, t, happy)); c.restore(); m.front('skin', box, skin, TAIL_CUT);
+  } else part('skin', box, c => skin(c));
   // town patch
-  part('patch', [-182, -140, 280, 72], c => {
-  const [sand, grass, dark] = PATCH[m.sea];
-  S(c, 'M-176 -84C-160 -106 -120 -130 -20 -134C50 -134 76 -126 92 -114C86 -100 62 -106 48 -98C26 -88 2 -102 -20 -94C-46 -86 -66 -100 -90 -90C-112 -80 -124 -92 -142 -82C-156 -74 -168 -76 -176 -84Z', sand, 3.5);
-  S(c, 'M-162 -96C-130 -120 -90 -131 -20 -134C40 -134 66 -128 78 -120C60 -112 48 -118 30 -112C6 -104 -14 -116 -38 -108C-62 -102 -76 -112 -98 -104C-120 -96 -142 -92 -162 -96Z', grass, 0);
-  S(c, 'M-150 -99C-130 -101 -116 -106 -98 -110C-76 -116 -62 -108 -38 -114C-14 -121 6 -110 30 -118', null, 2.5, dark); });
+  part('patch', [-150, -148, 272, 78], c => {
+    const [sand, grass, dark] = PATCH[m.sea];
+    S(c, 'M-142 -84C-120 -112 -70 -128 0 -136C60 -141 100 -137 114 -124C106 -109 82 -116 66 -108C44 -97 22 -112 0 -104C-24 -95 -42 -108 -64 -97C-84 -87 -98 -96 -112 -86C-124 -78 -136 -76 -142 -84Z', sand, 3.5);
+    S(c, 'M-130 -95C-104 -117 -60 -130 0 -136C56 -140 92 -137 102 -128C86 -121 68 -126 50 -120C26 -111 6 -124 -16 -117C-40 -109 -56 -119 -78 -109C-96 -101 -112 -96 -130 -95Z', grass, 0);
+    S(c, 'M-116 -98C-98 -102 -90 -110 -74 -113C-54 -118 -40 -112 -16 -121C6 -128 26 -116 50 -124', null, 2.5, dark);
+  });
   if (onBack) onBack();
-  // blowhole
-  E(c, 128, -109, 17, 5, lo, 3, .12); 
+  E(c, HOLE[0], HOLE[1], 17, 5.5, lo, 3.5, .13);
+  // near flipper flaps when laughing
+  c.save(); c.translate(66, 58); c.rotate(sin(t * 1.7) * .13 + happy * sin(t * 15) * .3); part('flipper', [-90, -40, 132, 112], c => { const g = c.createLinearGradient(0, -30, -40, 60); g.addColorStop(0, hi); g.addColorStop(1, lo); S(c, FLIPPER, g, 4.5); S(c, 'M10 -18C-8 -8 -26 14 -42 30', null, 4, 'rgba(255,255,255,.3)'); }); c.restore();
+
   // face
-  const lx = m.look || 0;
-  if (m.sleepy) {
-    for (const x of [150, 218]) { c.beginPath(); c.arc(x, -34, 13, .25, 2.9); c.lineWidth = 5; c.strokeStyle = INK; c.lineCap = 'round'; c.stroke(); }
-    E(c, 190, 4, 7, 6 + sin(t * 2) * 2, '#a83a5c', 3.5);
-  } else if (m.happy > .25) {
-    for (const x of [150, 218]) { c.beginPath(); c.arc(x, -26, 14, Math.PI + .25, TAU - .25); c.lineWidth = 6; c.strokeStyle = INK; c.lineCap = 'round'; c.stroke(); }
-    S(c, 'M158 -6C172 -1 206 -3 219 -10C220 18 206 30 190 30C172 30 160 16 158 -6Z', '#a83a5c', 4); S(c, 'M170 19C178 10 202 8 210 15C206 26 198 29 190 29C182 29 174 26 170 19Z', '#ff8fa8', 0);
+  const ex = 136, fx = 213, ey = -24, [lx, ly] = m.look || [0, 0];
+  const closed = up => { for (const [x, k] of [[ex, 1], [fx, .92]]) line(c, 6, () => up ? c.arc(x, ey + 8, 14 * k, Math.PI + .2, TAU - .2) : c.arc(x, ey - 4, 13 * k, .25, 2.9)); };
+  if (mood === 'sleep') { closed(false); E(c, 180, 18, 8 + sin(t * 1.3) * 2, 7 + sin(t * 1.3) * 3, '#a83a5c', 4); }
+  else if (happy > .3) {
+    if (mood === 'party') for (const [x, k] of [[ex, 1], [fx, .92]]) star(c, x, ey, 17 * k, '#ffd84d', sin(t * 6) * .25, 3); else closed(true);
+    const o = 12 + laugh * 16; c.save(); c.translate(178, 10); c.rotate(-.05);
+    const mouth = () => { c.beginPath(); c.moveTo(-29, -6); c.quadraticCurveTo(0, 2, 29, -7); c.bezierCurveTo(30, o, 16, o + 15, 0, o + 15); c.bezierCurveTo(-17, o + 15, -29, o, -29, -6); c.closePath(); };
+    mouth(); c.fillStyle = '#9c2f54'; c.fill(); c.save(); c.clip(); E(c, 2, o + 14, 21, 13, '#ff8fa8', 0); S(c, 'M-20 -10L20 -10L18 3L-18 3Z', '#fff', 0); c.restore(); mouth(); c.lineWidth = 4.5; c.strokeStyle = INK; c.lineJoin = 'round'; c.stroke(); c.restore();
+    if (happy > .8) for (const d of [-1, 1]) { const q = (t * 1.6 + (d > 0 ? .5 : 0)) % 1, x = d > 0 ? fx + 22 : ex - 24; c.globalAlpha = 1 - q; E(c, x + d * q * 16, ey - 4 + q * q * 34, 3.5, 5, '#c9f1ff', 2); c.globalAlpha = 1; }
   } else {
-    for (const x of [150, 218]) {
-      if (m.blink) { c.beginPath(); c.arc(x, -38, 12, .25, 2.9); c.lineWidth = 5; c.strokeStyle = INK; c.lineCap = 'round'; c.stroke(); }
-      else { E(c, x + lx, -32, 11.5, 15, INK, 0); E(c, x + 4 + lx, -38, 4.6, 5.4, '#fff', 0); E(c, x - 4 + lx, -25, 2.4, 2.6, 'rgba(255,255,255,.8)', 0); }
-    }
-    c.beginPath(); c.moveTo(160, -2); c.quadraticCurveTo(188, 24, 218, -6); c.lineWidth = 5; c.strokeStyle = INK; c.lineCap = 'round'; c.stroke();
+    if (m.blink) closed(false); else { bigEye(c, ex, ey, 1, lx, ly); bigEye(c, fx, ey, .92, lx, ly); }
+    if (mood === 'wow') { line(c, 4.5, () => { c.moveTo(ex - 13, ey - 31); c.quadraticCurveTo(ex, ey - 39, ex + 11, ey - 33); c.moveTo(fx - 9, ey - 33); c.quadraticCurveTo(fx + 2, ey - 38, fx + 13, ey - 30); }); E(c, 178, 16, 9, 11, '#9c2f54', 4.5); }
+    else { line(c, 5, () => { c.moveTo(150, 8); c.quadraticCurveTo(178, 32, 206, 5); }); line(c, 4, () => { c.moveTo(146, 9); c.quadraticCurveTo(149, 4, 154, 5); c.moveTo(202, 2); c.quadraticCurveTo(208, 1, 209, 7); }); }
   }
-  E(c, 128, -8, 14, 8, 'rgba(255,110,150,.5)', 0); E(c, 237, -12, 7, 8, 'rgba(255,110,150,.5)', 0);
-  if (m.hat && m.hat !== 'none') at(c, 184, -96, .28, 1, 1, () => HAT_ART[m.hat](c));
+  E(c, 112, 6, 15, 9, 'rgba(255,105,150,.5)', 0); E(c, 236, 3, 9, 8, 'rgba(255,105,150,.5)', 0);
+  if (m.hat && m.hat !== 'none') at(c, 200, -88, .42, 1.02, 1.02, () => HAT_ART[m.hat](c));
   c.restore();
 }
 export const HAT_ART = {

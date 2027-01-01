@@ -1,6 +1,6 @@
 // Pure game rules: no DOM, no audio. Runs in the browser and in Node tests.
 import {
-  WORKERS, UPGRADES, PERKS, GOALS, AWARDS, SEAS, HATS, QUESTS, QUEST_STARS, MILESTONES, COST_GROWTH,
+  WORKERS, UPGRADES, PERKS, GOALS, AWARDS, SEAS, HATS, QUESTS, QUEST_STARS, POWERS, TREASURES, TREASURE_BONUS, SET_BONUS, BOND_EARN, bondNeed, MILESTONES, COST_GROWTH,
   STAR_BONUS, STAR_BASE, STAR_POW, AWARD_BONUS,
 } from './data.js';
 
@@ -14,13 +14,14 @@ export function newState() {
     v: SAVE_VERSION, t: Date.now(),
     pearls: 0, run: 0, earned: 0,
     workers: {}, upgrades: {}, perks: {}, awards: {},
+    bond: { lvl: 1, xp: 0 }, cool: {}, treasures: {}, pirateIn: 150,
     stars: 0, starsTotal: 0, dives: 0, goal: 0,
     meter: 0, buffs: {}, fishIn: 45,
     gift: { day: '', streak: 0 },
     quests: { day: '', ids: [], base: {}, done: {} },
     sea: 'tropic', hat: 'none',
     sound: true, music: true,
-    stats: { clicks: 0, splashes: 0, fish: 0, upgrades: 0, hired: 0, perks: 0, gifts: 0, time: 0, best: 0 },
+    stats: { clicks: 0, splashes: 0, fish: 0, upgrades: 0, hired: 0, perks: 0, powers: 0, pirates: 0, gifts: 0, time: 0, best: 0 },
   };
 }
 
@@ -32,7 +33,7 @@ export function parseSave(text) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
   const s = newState();
   const obj = o => (o && typeof o === 'object' ? o : {});
-  for (const k of ['t', 'pearls', 'run', 'earned', 'stars', 'starsTotal', 'dives', 'goal', 'fishIn']) s[k] = num(raw[k], s[k]);
+  for (const k of ['t', 'pearls', 'run', 'earned', 'stars', 'starsTotal', 'dives', 'goal', 'fishIn', 'pirateIn']) s[k] = num(raw[k], s[k]);
   s.meter = Math.min(0.99, num(raw.meter));
   s.goal = Math.min(GOALS.length, Math.floor(s.goal));
   for (const w of WORKERS) { const n = Math.floor(num(obj(raw.workers)[w.id])); if (n) s.workers[w.id] = Math.min(n, 5000); }
@@ -40,6 +41,9 @@ export function parseSave(text) {
   for (const p of PERKS) { const n = Math.floor(num(obj(raw.perks)[p.id])); if (n) s.perks[p.id] = Math.min(n, p.max); }
   for (const a of AWARDS) if (obj(raw.awards)[a.id]) s.awards[a.id] = 1;
   for (const k in s.stats) s.stats[k] = num(obj(raw.stats)[k]);
+  const bo = obj(raw.bond); s.bond = { lvl: Math.min(200, Math.max(1, Math.floor(num(bo.lvl, 1)))), xp: num(bo.xp) };
+  for (const p of POWERS) { const v = num(obj(raw.cool)[p.id]); if (v) s.cool[p.id] = Math.min(v, p.cool); }
+  for (const t of TREASURES) if (obj(raw.treasures)[t.id]) s.treasures[t.id] = 1;
   const g = obj(raw.gift);
   s.gift = { day: typeof g.day === 'string' ? g.day : '', streak: num(g.streak) };
   const q = obj(raw.quests), ids = Array.isArray(q.ids) ? q.ids.filter(id => QUESTS.some(x => x.id === id)) : [];
@@ -56,10 +60,13 @@ export const milestonesHit = n => MILESTONES.filter(m => n >= m).length;
 export const nextMilestone = n => MILESTONES.find(m => m > n) || 0;
 
 export function globalMult(s) {
-  let m = (1 + STAR_BONUS * s.starsTotal) * (1 + AWARD_BONUS * awardCount(s)) * (1 + 0.25 * perk(s, 'star'));
+  let m = (1 + STAR_BONUS * s.starsTotal) * (1 + AWARD_BONUS * awardCount(s)) * (1 + 0.25 * perk(s, 'star'))
+    * (1 + BOND_EARN * (s.bond.lvl - 1)) * (1 + treasureBonus(s));
   for (const u of UPGRADES) if (u.kind === 'all' && s.upgrades[u.id]) m *= u.mult;
   return m;
 }
+export const setDone = (s, set) => TREASURES.every(t => t.set !== set || s.treasures[t.id]);
+export const treasureBonus = s => TREASURE_BONUS * Object.keys(s.treasures).length + SET_BONUS * [0, 1, 2].filter(n => setDone(s, n)).length;
 /** Output of a single worker of this kind, before temporary buffs. */
 export function workerEach(s, id, n = s.workers[id] || 0) {
   let v = WORKER[id].pps * Math.pow(2, milestonesHit(n));
@@ -74,6 +81,8 @@ export function basePps(s) {
 export const BUFFS = {
   splash: { name: 'Splash Time', pps: 2, click: 4 },
   rush: { name: 'Golden Rush', pps: 5, click: 1 },
+  party: { name: 'Bubble Party', pps: 1, click: 1 },
+  song: { name: 'Whale Song', pps: 3, click: 1 },
   fingers: { name: 'Magic Feather', pps: 1, click: 8 },
 };
 const buffMult = (s, key) => Object.keys(s.buffs).reduce((m, b) => m * BUFFS[b][key], 1);
@@ -127,28 +136,56 @@ export function buyPerk(s, id) {
 }
 
 /** One tickle. Returns what happened so the view can react. */
-export function click(s, auto = false) {
-  const v = clickValue(s);
+export function click(s, auto = false, roll = Math.random()) {
+  const crit = !auto && roll < 0.05, v = clickValue(s) * (crit ? 8 : 1);
   earn(s, v);
+  const level = auto ? false : addBond(s, 1);
   if (!auto) s.stats.clicks++;
   let splash = false;
   if (!s.buffs.splash) {
     s.meter += (auto ? 0.004 : 0.015) * (1 + 0.25 * perk(s, 'meter'));
     if (s.meter >= 1) { s.meter = 0; s.buffs.splash = splashLength(s); s.stats.splashes++; splash = true; }
   }
-  return { value: v, splash };
+  return { value: v, splash, crit, level };
 }
 export const splashLength = s => 10 + 2 * perk(s, 'splash');
+
+/** Friendship points. Returns true when a level is gained. */
+export function addBond(s, xp) {
+  let up = false; s.bond.xp += xp;
+  while (s.bond.xp >= bondNeed(s.bond.lvl)) { s.bond.xp -= bondNeed(s.bond.lvl); s.bond.lvl++; up = true; }
+  return up;
+}
+export const powerOpen = (s, p) => s.bond.lvl >= p.lvl;
+export function usePower(s, id) {
+  const p = POWERS.find(x => x.id === id); if (!p || !powerOpen(s, p) || s.cool[id] > 0) return null;
+  s.cool[id] = p.cool; s.stats.powers++; let value = 0;
+  if (p.time) s.buffs[id] = p.time; else { value = Math.max(50, clickValue(s) * 20, basePps(s) * 60); earn(s, value); }
+  return { value };
+}
+/** Gives a treasure you do not have yet, or null when the collection is complete. */
+export function findTreasure(s, roll = Math.random()) {
+  const left = TREASURES.filter(t => !s.treasures[t.id]); if (!left.length) return null;
+  const set = Math.min(...left.map(t => t.set)), pool = left.filter(t => t.set === set), t = pool[Math.min(pool.length - 1, Math.floor(roll * pool.length))];
+  s.treasures[t.id] = 1; return t;
+}
+export const PIRATE_TAPS = 20, PIRATE_TIME = 22;
+export function beatPirate(s, roll = Math.random()) {
+  s.stats.pirates++; const value = Math.max(200, clickValue(s) * 30, basePps(s) * 90); earn(s, value);
+  return { value, treasure: s.stats.pirates === 1 || roll < 0.4 ? findTreasure(s) : null, level: addBond(s, 30) };
+}
 
 let autoAcc = 0;
 /** Advance time. Splits the step at buff expiry so long frames stay exact. */
 export function tick(s, dt) {
-  const ev = { fish: false, splash: false };
+  const ev = { fish: false, splash: false, pirate: false };
   dt = Math.max(0, dt);
   s.stats.time += dt;
   s.fishIn -= dt;
   if (s.fishIn <= 0) { ev.fish = true; s.fishIn = fishDelay(s); }
-  const rate = perk(s, 'auto');
+  if (s.stats.time > 120 && s.workers.gull) { s.pirateIn -= dt; if (s.pirateIn <= 0) { ev.pirate = true; s.pirateIn = 200 + Math.random() * 100; } }
+  for (const k in s.cool) { s.cool[k] -= dt; if (s.cool[k] <= 0) delete s.cool[k]; }
+  const rate = perk(s, 'auto') + (s.buffs.party ? 12 : 0);
   if (rate) {
     autoAcc += Math.min(dt, 5) * rate;
     while (autoAcc >= 1) { autoAcc--; if (click(s, true).splash) ev.splash = true; }
@@ -169,7 +206,7 @@ export function tick(s, dt) {
 export const fishDelay = s => (70 + Math.random() * 60) / (1 + 0.2 * perk(s, 'fish'));
 
 export function catchFish(s, roll = Math.random()) {
-  s.stats.fish++;
+  s.stats.fish++; addBond(s, 10);
   if (roll < 0.45) { const v = Math.max(40, clickValue(s) * 15, basePps(s) * 90); earn(s, v); return { type: 'pearls', value: v }; }
   if (roll < 0.75) { s.buffs.rush = 20; return { type: 'rush', time: 20 }; }
   s.buffs.fingers = 12; return { type: 'fingers', time: 12 };
@@ -228,8 +265,9 @@ export function openGift(s, now = new Date()) {
 /** Start a new set of daily quests when the date changes. */
 export function rollQuests(s, now = new Date()) {
   const day = dayKey(now); if (s.quests.day === day) return false;
-  const seed = now.getFullYear() * 372 + now.getMonth() * 31 + now.getDate(), skip = seed % QUESTS.length, skip2 = (skip + 1 + seed % (QUESTS.length - 1)) % QUESTS.length;
-  const pick = QUESTS.filter((_, i) => i !== skip && i !== skip2);
+  let seed = now.getFullYear() * 372 + now.getMonth() * 31 + now.getDate();
+  const pool = QUESTS.filter(q => (q.id !== 'power' || s.bond.lvl > 1) && (q.id !== 'pirate' || s.workers.gull)), pick = [];
+  while (pick.length < 3) { seed = (seed * 1103515245 + 12345) % 2147483648; pick.push(pool.splice(Math.floor(seed / 65536) % pool.length, 1)[0]); }
   s.quests = { day, ids: pick.map(q => q.id), base: Object.fromEntries(pick.map(q => [q.id, s.stats[q.key]])), done: {} };
   return true;
 }

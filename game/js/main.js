@@ -3,7 +3,7 @@ import { Scene } from './scene.js';
 import { UI, $, el, paint, paintStatic, iconCanvas } from './ui.js';
 import { icon } from './art.js';
 import { fmt, fmtTime } from './format.js';
-import { SEAS, QUESTS, QUEST_STARS } from './data.js';
+import { SEAS, QUESTS, QUEST_STARS, POWERS, BOND_EARN, bondNeed } from './data.js';
 import * as Audio from './audio.js';
 import * as Sdk from './sdk.js';
 
@@ -20,11 +20,29 @@ function syncSound() { Audio.setAudio({ sfx: s.sound, music: s.music }); const o
 /* ---------- player actions ---------- */
 function tickle(x, y) {
   const r = G.click(s); view.sleepy = false;
-  scene.poke(x, y, r.value, !!s.buffs.splash || !!s.buffs.fingers); Audio.play('tickle');
-  if (r.splash) startSplash();
+  scene.poke(x, y, r.value, !!s.buffs.splash || !!s.buffs.fingers, false, r.crit); Audio.play(r.crit ? 'crit' : 'tickle');
+  if (r.splash) startSplash(); if (r.level) levelUp();
 }
 function startSplash() { scene.splashWave(); scene.flash = .6; Audio.play('splash'); }
+function levelUp() {
+  const p = POWERS.find(x => x.lvl === s.bond.lvl); Audio.play('goal'); scene.burst(150, -60, 20, true);
+  ui.toast(p ? p.id : 'bond', `Friendship level ${s.bond.lvl}!`, p ? `New power: ${p.name}` : `+${Math.round(BOND_EARN * 100)}% earnings`); ui.update();
+}
+function foundTreasure(t) { if (!t) return; ui.toast(t.id, `Treasure: ${t.name}`, '+3% earnings forever'); if (ui.tab === 'album') ui.open('album'); }
+function hitPirate(p) {
+  const q = scene.ship; q.hp--; q.hit = 1; Audio.play('hit'); scene.burst(p[0], p[1] - 40, 3, true); if (q.hp > 0) return;
+  q.gone = .01; q.won = true; const r = G.beatPirate(s); Audio.play('win'); scene.burst(p[0], p[1] - 40, 34, true); scene.text(p[0], p[1] - 90, '+' + fmt(r.value), '#ffe28a', 42);
+  ui.toast('pirate', 'Pirates chased off!', `+${fmt(r.value)} pearls`); foundTreasure(r.treasure); if (r.level) levelUp(); save(); ui.update();
+}
+function bondInfo() {
+  ui.modal((m, close) => {
+    m.append(el('h2', '', `Friendship level ${s.bond.lvl}`), iconCanvas('bond', 60), el('p', '', `${fmt(s.bond.xp)} / ${fmt(bondNeed(s.bond.lvl))} tickles to the next level<br>Bonus: <b>+${Math.round(BOND_EARN * 100 * (s.bond.lvl - 1))}% earnings</b>, kept after every dive`));
+    for (const p of POWERS) { const r = el('div', 'power-row' + (G.powerOpen(s, p) ? '' : ' no')); r.append(iconCanvas(p.id, 44), el('div', '', `<b>${p.name}${G.powerOpen(s, p) ? '' : ` (level ${p.lvl})`}</b>${p.desc}`)); m.append(r); }
+    const ok = el('button', 'big go', 'Keep playing'); ok.onclick = close; m.append(ok);
+  });
+}
 const act = {
+  power(id) { const r = G.usePower(s, id); if (!r) return Audio.play('no'); Audio.play(id === 'song' ? 'song' : 'power'); scene.idle = 0; scene.happy = 1; if (id === 'rain') { scene.rain(); scene.text(0, -170, '+' + fmt(r.value), '#ffe28a', 42); } ui.update(); },
   sound: n => Audio.play(n),
   hire(id, n) { const before = G.milestonesHit(s.workers[id] || 0); if (!G.buyWorker(s, id, n)) return Audio.play('no'); scene.popWorker(id); Audio.play('buy'); if (G.milestonesHit(s.workers[id]) > before) { Audio.play('upgrade'); ui.toast(id, `${G.WORKER[id].name} x${s.workers[id]}`, 'Earnings doubled!'); } ui.update(); },
   upgrade(id) { if (!G.buyUpgrade(s, id)) return Audio.play('no'); Audio.play('upgrade'); scene.burst(0, -150, 14, true); ui.update(); },
@@ -36,14 +54,14 @@ const act = {
     ui.modal((m, close) => {
       m.append(el('h2', '', 'Take a Deep Dive?'), iconCanvas('star', 84), el('div', 'prize', `+${fmt(n)} starfish`), el('p', '', `Permanent +${fmt(n * 5)}% earnings${next ? `, and you will discover <b>${next.name}</b>` : ''}. Your pearls, crew and upgrades start over.`));
       const go = el('button', 'big go', 'Dive!'), no = el('button', 'big', 'Not yet'); m.append(go, no); no.onclick = close;
-      go.onclick = () => { close(); scene.startDive(); Audio.play('dive'); setTimeout(() => { G.dive(s); scene.parts = []; awards(); save(); ui.open('dive'); ui.toast('star', `+${fmt(n)} starfish`, next ? `Welcome to ${next.name}!` : 'A fresh journey begins'); Sdk.happytime(); setTimeout(() => { if (Sdk.adsReady() && s.stats.time > 300 && !paused) ad('midgame'); }, 2200); }, 1150); go.onclick = null; };
+      go.onclick = () => { close(); scene.startDive(); Audio.play('dive'); setTimeout(() => { G.dive(s); foundTreasure(G.findTreasure(s)); scene.ship = null; scene.parts = []; awards(); save(); ui.open('dive'); ui.toast('star', `+${fmt(n)} starfish`, next ? `Welcome to ${next.name}!` : 'A fresh journey begins'); Sdk.happytime(); setTimeout(() => { if (Sdk.adsReady() && s.stats.time > 300 && !paused) ad('midgame'); }, 2200); }, 1150); go.onclick = null; };
     });
   },
 };
 function awards() { for (const a of G.checkAwards(s)) { ui.toast('trophy', a.name, 'Award: +2% earnings'); Audio.play('goal'); } }
 function claim() { const v = G.claimGoal(s); if (!v) return; Audio.play('goal'); scene.burst(0, -60, 16, true); scene.text(0, -170, '+' + fmt(v), '#ffe28a', 40); ui.update(); }
 function catchFish(p) {
-  const r = G.catchFish(s); scene.fish = null; scene.burst(p[0], p[1], 22, true); Audio.play('fish');
+  const r = G.catchFish(s); if (Math.random() < .12) foundTreasure(G.findTreasure(s)); scene.fish = null; scene.burst(p[0], p[1], 22, true); Audio.play('fish');
   scene.text(p[0], p[1] - 30, r.type === 'pearls' ? '+' + fmt(r.value) : r.type === 'rush' ? 'Golden Rush! x5' : 'Magic Feather! x8', '#ffe28a', 36); ui.update();
 }
 /** Plays an ad with the game paused, covered and muted. */
@@ -105,10 +123,11 @@ function input() {
   const st = $('stage'), pos = e => { const r = st.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   st.addEventListener('pointerdown', e => {
     if (paused || e.button > 0 || e.target.closest('button')) return;
-    const [x, y] = pos(e), f = scene.hitFish(x, y); if (f) return catchFish(f);
+    const [x, y] = pos(e), f = scene.hitFish(x, y); if (f) return catchFish(f); const sh = scene.hitShip(x, y); if (sh) return hitPirate(sh);
     held.set(e.pointerId, [x, y]); autoAcc = -.35; tickle(x, y);
   });
-  st.addEventListener('pointermove', e => { if (held.has(e.pointerId)) held.set(e.pointerId, pos(e)); });
+  st.addEventListener('pointermove', e => { scene.ptr = pos(e); if (held.has(e.pointerId)) held.set(e.pointerId, pos(e)); });
+  st.addEventListener('pointerleave', () => { scene.ptr = null; });
   for (const ev of ['pointerup', 'pointercancel']) addEventListener(ev, e => held.delete(e.pointerId));
   addEventListener('blur', () => held.clear());
   for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, Audio.unlock, { passive: true });
@@ -121,7 +140,7 @@ function input() {
   // Keep the wheel from scrolling the page around the game.
   addEventListener('wheel', e => { if (!e.target.closest('#list,#sheet')) e.preventDefault(); }, { passive: false });
   addEventListener('contextmenu', e => e.preventDefault());
-  $('goal').onclick = claim; $('btn-gift').onclick = today; $('btn-settings').onclick = () => { Audio.play('tab'); settings(); };
+  $('goal').onclick = claim; $('btn-gift').onclick = today; $('btn-bond').onclick = bondInfo; $('btn-settings').onclick = () => { Audio.play('tab'); settings(); };
   $('btn-sound').onclick = () => { const on = !(s.sound || s.music); s.sound = s.music = on; syncSound(); Audio.play('tab'); save(); };
 }
 function resize() {
@@ -141,16 +160,16 @@ function watchSpeed(dt) {
 }
 function advance(dt) {
   const ev = G.tick(s, dt);
-  if (ev.fish && !scene.fish) scene.spawnFish(); if (ev.splash) startSplash();
+  if (ev.fish && !scene.fish) scene.spawnFish(); if (ev.pirate && !scene.ship && !document.hidden) { scene.startPirate(G.PIRATE_TAPS, G.PIRATE_TIME); Audio.play('warn'); } if (ev.splash) startSplash();
 }
 function step(dt) {
   if (!paused) {
     if (held.size) { autoAcc += dt; while (autoAcc > .2) { autoAcc -= .2; for (const [x, y] of held.values()) tickle(x, y); } }
     advance(dt);
-    if (G.perk(s, 'auto') && Math.random() < dt * G.perk(s, 'auto')) scene.poke(0, 0, 0, false, true);
+    const helpers = G.perk(s, 'auto') + (s.buffs.party ? 9 : 0); if (helpers && Math.random() < dt * helpers) scene.poke(0, 0, 0, false, true);
   }
-  view.sea = s.sea; view.hat = s.hat; view.workers = s.workers; view.splash = !!s.buffs.splash;
-  scene.update(dt, view); scene.draw(view); ui.frame();
+  view.sea = s.sea; view.hat = s.hat; view.workers = s.workers; view.splash = !!s.buffs.splash; view.party = !!s.buffs.party;
+  scene.update(dt, view); scene.draw(view); ui.frame(scene.pulse);
   if ((uiAcc += dt) > .1) { uiAcc = 0; G.rollQuests(s); awards(); ui.update(); $('hint').hidden = s.stats.clicks >= 3 || s.dives > 0; }
   if ((saveAcc += dt) > 10) { saveAcc = 0; save(); }
 }
@@ -170,7 +189,8 @@ async function boot() {
   await Promise.all([Sdk.initSdk(), fonts]);
   player = await Sdk.username();
   s = load(); G.rollQuests(s); view.sleepy = s.stats.clicks === 0;
-  $('app').hidden = false; paintStatic(); scene = new Scene($('scene')); ui = new UI(s, act);
+  $('app').hidden = false; paintStatic(); scene = new Scene($('scene'));
+  const cur = document.createElement('canvas'); cur.width = cur.height = 44; icon(cur.getContext('2d'), 'hand', 44); $('stage').style.cursor = `url(${cur.toDataURL()}) 20 22, pointer`; ui = new UI(s, act);
   Sdk.onLogin(loggedIn);
   Sdk.onMuteSetting(m => { Audio.setAudio({ forced: m }); syncSound(); }); syncSound(); input(); resize();
   new ResizeObserver(resize).observe($('stage'));
@@ -180,7 +200,7 @@ async function boot() {
   $('loading').classList.add('off');
   welcomeBack((Date.now() - s.t) / 1000); last = performance.now();
   const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  if (local) window.__game = { get s() { return s; }, G, scene, ui, step, tickle, view, save, loggedIn, catchFish, setLast: () => { last = performance.now(); } };
+  if (local) window.__game = { get s() { return s; }, G, scene, ui, step, tickle, view, save, loggedIn, catchFish, hitPirate, setLast: () => { last = performance.now(); } };
   if (!(local && new URLSearchParams(location.search).has('capture'))) requestAnimationFrame(loop);
 }
 boot();

@@ -7,7 +7,7 @@ after(async () => { await b?.close(); srv?.close(); });
 const open = async (o, q = '') => { const p = await b.page(o); await p.goto(url + q); await p.until('!!window.__game'); return p; };
 const mouse = async (p, x, y) => { for (const type of ['mousePressed', 'mouseReleased']) await p.cmd('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); };
 const centre = (p, sel) => p.js(`(()=>{const r=document.querySelector('${sel}').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`);
-const FULL = `Object.assign(__game.s,{pearls:5e12,run:9e12,earned:9e12,dives:6,stars:900,starsTotal:900,workers:{crab:130,gull:125,palm:120,penguin:114,tug:113,mill:118,lighthouse:114,sub:109,balloon:109,castle:111}});__game.G.checkAwards(__game.s);`;
+const FULL = `Object.assign(__game.s,{pearls:5e12,run:9e12,earned:9e12,dives:6,stars:900,starsTotal:900,bond:{lvl:12,xp:9},cool:{rain:170},workers:{crab:130,gull:125,palm:120,penguin:114,tug:113,mill:118,lighthouse:114,sub:109,balloon:109,castle:111}});__game.G.checkAwards(__game.s);`;
 
 test('first minute: tickle, earn, hire, claim, save and reload', async () => {
   const p = await open({ width: 907, height: 510 }); await p.until(`!document.getElementById('hint').hidden`);
@@ -52,7 +52,7 @@ test('layout: readable text and nothing cut off at every CrazyGames size', async
         for(const e of document.querySelectorAll('#app *')){const r=e.getBoundingClientRect();if(!r.width||!r.height)continue;const own=[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim());if(!own)continue;
           if(parseFloat(getComputedStyle(e).fontSize)<11.9)out.push('small: '+e.textContent);if(e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline')out.push('overflow: '+e.textContent);if(r.right>innerWidth+1||r.left<-1)out.push('off screen: '+e.textContent)}
         const l=document.getElementById('list');if(l.scrollWidth>l.clientWidth)out.push('list scrolls sideways');const a=document.getElementById('hud').getBoundingClientRect(),c=document.getElementById('meter').getBoundingClientRect();if(a.bottom>c.top)out.push('hud overlaps meter');
-        const pr=document.getElementById('count').getBoundingClientRect();for(const id of ['btn-settings','btn-gift']){const g=document.getElementById(id).getBoundingClientRect();if(g.width&&g.left<pr.right&&g.right>pr.left&&g.top<pr.bottom)out.push(id+' overlaps count')}return out})()`);
+        const pr=document.getElementById('count').getBoundingClientRect();for(const id of ['btn-settings','btn-gift','btn-bond','powers']){const g=document.getElementById(id).getBoundingClientRect();if(g.width&&g.left<pr.right&&g.right>pr.left&&g.top<pr.bottom)out.push(id+' overlaps count')}const sd=document.getElementById('side').getBoundingClientRect(),cr=document.getElementById('corner').getBoundingClientRect(),mt=document.getElementById('meter').getBoundingClientRect();if(sd.bottom>mt.top||cr.bottom>mt.top)out.push('side buttons reach the meter');return out})()`);
       assert.deepEqual(bad, [], `${at} ${tab}`);
     }
   };
@@ -78,4 +78,11 @@ test('a guest logging in never overwrites the account save', async t => {
   await p.js(`window.__old=1;CrazyGames.SDK.data.setItem('whaley-rich-save',JSON.stringify({...__game.s,dives:3,t:Date.now()}));__game.loggedIn();__game.s.stats.clicks=7;__game.save()`);
   assert.equal(await p.js(`JSON.parse(CrazyGames.SDK.data.getItem('whaley-rich-save')).dives`), 3);
   await p.until('window.__game&&!window.__old', 20000); assert.equal(await p.js('__game.s.dives'), 3, 'account progress is loaded after the refresh'); await p.close();
+});
+test('pirates can be tapped away and powers can be used', async () => {
+  const p = await open({ width: 907, height: 510 }); await p.js(`Object.assign(__game.s,{workers:{gull:5},bond:{lvl:7,xp:0}});__game.scene.startPirate(5,30);__game.scene.ship.d=-1`); await p.until('__game.scene.ship.t>1.8');
+  for (let i = 0; i < 5; i++) { const [x, y] = await p.js('(()=>{const s=__game.scene,q=s.shipPos();return [q[0]*s.k+s.x0,(q[1]-40)*s.k+s.y0]})()'); await mouse(p, x, y); }
+  assert.equal(await p.js('__game.s.stats.pirates'), 1); assert.equal(await p.js('Object.keys(__game.s.treasures).length'), 1); await p.until('!__game.scene.ship');
+  await p.until(`document.querySelectorAll('.power.ready').length===3`); for (const i of [1, 2, 3]) await mouse(p, ...await centre(p, `.power:nth-child(${i})`)); assert.equal(await p.js('__game.s.stats.powers'), 3);
+  await p.js(`document.getElementById('btn-bond').click()`); assert.match(await p.js(`document.getElementById('sheet').textContent`), /Friendship level 7/); assert.deepEqual(p.errors, []); await p.close();
 });

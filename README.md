@@ -1,12 +1,20 @@
 # Whaley Rich
 
-An idle clicker about a giant, ticklish whale with a tiny town on its back. Plain HTML, CSS and JavaScript: no engine, no dependencies, about 80 KB zipped.
+An idle clicker about a giant, ticklish whale with a tiny town on its back. Plain HTML, CSS and JavaScript: no engine, no dependencies, under 100 KB zipped.
 
 ## Play it
 
 Online: https://theabdullahsaleem.github.io/Clicker-Game/
 
 Locally: run `npm start`, then open http://localhost:8080 (needs Node.js 22 or newer).
+
+## Features
+
+- A whale that swims, breathes, watches your pointer, laughs when tickled and dozes off when left alone
+- 10 kinds of crew, 59 upgrades and a town that grows on the whale's back
+- Friendship levels that unlock three powers: Bubble Party, Pearl Rain and Whale Song
+- Pirate ships to chase off, golden fish to catch and lucky "giggle" tickles worth 8x
+- 12 treasures in 3 sets, 6 hats, 5 seas, goals, awards, daily quests and a daily gift
 
 ## What is in here
 
@@ -40,11 +48,11 @@ Locally: run `npm start`, then open http://localhost:8080 (needs Node.js 22 or n
 
 **Description**
 
-> Meet the world's most ticklish whale! Tickle it to spout shiny pearls, then hire a crew of crabs, gulls, penguins and tiny tugboats to collect even more. Watch a little town grow on the whale's back, fill the giggle meter to set off Splash Time, and catch leaping golden fish for big bonuses. When you are ready, take a Deep Dive to discover new seas and earn starfish that make every journey faster. Your crew keeps working while you are away.
+> Meet the world's most ticklish whale! Tickle it to spout shiny pearls, then hire a crew of crabs, gulls, penguins and tiny tugboats to collect even more. Watch a little town grow on the whale's back, fill the giggle meter to set off Splash Time, catch leaping golden fish and chase off cheeky pirates. Become best friends with your whale to unlock powers like Bubble Party and Pearl Rain, and hunt for 12 hidden treasures. When you are ready, take a Deep Dive to discover new seas and earn starfish that make every journey faster. Your crew keeps working while you are away.
 
 **Controls**
 
-> Click or tap the whale to tickle it (hold to keep tickling). Space also works. Click the cards to hire crew and buy upgrades.
+> Click or tap the whale to tickle it (hold to keep tickling). Space also works. Click the cards to hire crew and buy upgrades. Click the round buttons to use whale powers, and click pirate ships to chase them off.
 
 **Category and tags:** Clicker. Idle, Animal, Incremental, Casual, Mouse
 

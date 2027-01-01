@@ -11,7 +11,9 @@ function play(minutes, cps, log) {
     const burst = t % 60 < 35; // people do not click non-stop
     acc += burst ? cps * DT : 0;
     while (acc >= 1) { E.click(s); acc--; }
-    if (E.tick(s, DT).fish && Math.random() < 0.6) E.catchFish(s);
+    const ev = E.tick(s, DT); if (ev.fish && Math.random() < 0.6) { E.catchFish(s); if (Math.random() < .12) E.findTreasure(s); }
+    if (ev.pirate && Math.random() < 0.7) E.beatPirate(s);
+    if (burst) for (const id of ['party', 'rain', 'song']) if (E.usePower(s, id)) note(id, `first use of ${id} (friendship ${s.bond.lvl})`);
     while (E.goalReady(s)) { note('g' + s.goal, `goal ${s.goal + 1}: ${GOALS[s.goal].text}`); E.claimGoal(s); }
     E.checkAwards(s);
     gap += DT;
@@ -35,7 +37,7 @@ function play(minutes, cps, log) {
       let b = true; while (b) { b = false; for (const pk of [...PERKS].sort((a, z) => E.perkCost(s, a.id) - E.perkCost(s, z.id))) if (E.buyPerk(s, pk.id)) { b = true; break; } }
     }
   }
-  log(`  end: ${fmt(s.earned)} earned, ${s.dives} dives, goal ${s.goal}/${GOALS.length}, awards ${E.awardCount(s)}, longest wait between buys ${fmtTime(worst)}`);
+  log(`  end: ${fmt(s.earned)} earned, ${s.dives} dives, goal ${s.goal}/${GOALS.length}, awards ${E.awardCount(s)}, friendship ${s.bond.lvl}, treasures ${Object.keys(s.treasures).length}, longest wait between buys ${fmtTime(worst)}`);
   return s;
 }
 // usage: node tools/balance.mjs [clicks per second] [minutes]

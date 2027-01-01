@@ -41,7 +41,7 @@ test('daily gift: once a day with a streak', () => {
 });
 test('goals are claimable in order', () => { const s = G.newState(); assert.equal(G.claimGoal(s), 0); s.stats.clicks = 10; assert.ok(G.claimGoal(s) > 0); assert.equal(s.goal, 1); s.goal = D.GOALS.length; assert.equal(G.goalReady(s), false); });
 test('every goal and award can be completed', () => {
-  const s = G.newState(); for (const w of D.WORKERS) s.workers[w.id] = 60; s.dives = 20; s.earned = 1e20; for (const k in s.stats) s.stats[k] = 1e6;
+  const s = G.newState(); for (const w of D.WORKERS) s.workers[w.id] = 60; s.dives = 20; s.earned = 1e20; s.bond.lvl = 20; for (const t of D.TREASURES) s.treasures[t.id] = 1; for (const k in s.stats) s.stats[k] = 1e6;
   for (const g of D.GOALS) assert.ok(g.get(s) >= g.n, g.text); G.checkAwards(s); assert.equal(G.awardCount(s), D.AWARDS.length);
 });
 test('saves round-trip and broken saves never crash', () => {
@@ -56,6 +56,19 @@ test('daily quests: three a day, claim once, starfish for all', () => {
   for (const id of s.quests.ids) { assert.equal(G.questHave(s, id), 0, 'old progress does not count'); assert.equal(G.claimQuest(s, id), null); }
   for (const k in s.stats) s.stats[k] += 1000; const got = s.quests.ids.map(id => G.claimQuest(s, id)); assert.deepEqual(got.map(x => x.stars), [0, 0, D.QUEST_STARS]); assert.equal(G.claimQuest(s, s.quests.ids[0]), null);
   assert.deepEqual(G.parseSave(JSON.stringify(s)).quests, s.quests); assert.ok(G.rollQuests(s, new Date(2027, 0, 6)));
-  const seen = new Set(); for (let i = 0; i < 40; i++) { const q = G.newState(); G.rollQuests(q, new Date(2027, 0, i)); assert.equal(new Set(q.quests.ids).size, 3); q.quests.ids.forEach(x => seen.add(x)); } assert.equal(seen.size, D.QUESTS.length);
+  const seen = new Set(); for (let i = 0; i < 60; i++) { const q = G.newState(); q.bond.lvl = 3; q.workers.gull = 1; G.rollQuests(q, new Date(2027, 0, i)); assert.equal(new Set(q.quests.ids).size, 3); q.quests.ids.forEach(x => seen.add(x)); } assert.equal(seen.size, D.QUESTS.length);
 });
 test('ads stay off for Basic Launch', () => assert.equal(D.ADS_ENABLED, false));
+test('friendship: levels up, unlocks powers, survives a dive', () => {
+  const s = rich(1e9); assert.equal(G.usePower(s, 'party'), null, 'locked at level 1'); for (let i = 0; i < D.bondNeed(1) - 1; i++) assert.ok(!G.click(s, false, .9).level); assert.ok(G.click(s, false, .9).level); assert.equal(s.bond.lvl, 2);
+  const before = s.pearls; assert.ok(G.usePower(s, 'party')); assert.equal(G.usePower(s, 'party'), null, 'recharging'); G.tick(s, 1); assert.ok(s.pearls > before); G.tick(s, 80); assert.ok(G.usePower(s, 'party'));
+  s.bond.lvl = 7; s.workers.gull = 10; const pps = G.pps(s); G.usePower(s, 'song'); near(G.pps(s), pps * 3); assert.ok(G.usePower(s, 'rain').value >= pps * 60 * .99); s.run = 1e9; G.dive(s); assert.equal(s.bond.lvl, 7);
+  for (const p of D.POWERS) assert.ok(p.cool > p.time);
+});
+test('lucky tickles pay eight times more', () => { const s = G.newState(); near(G.click(s, false, .01).value, 8 * G.click(s, false, .5).value); });
+test('pirates and treasures', () => {
+  const s = G.newState(); const m = G.globalMult(s); for (let i = 0; i < 12; i++) assert.ok(G.beatPirate(s, 0).treasure); assert.equal(G.beatPirate(s, 0).treasure, null); assert.equal(Object.keys(s.treasures).length, 12); near(G.treasureBonus(s), 12 * .03 + .45); assert.ok(G.globalMult(s) > m);
+  const q = G.newState(); q.stats.time = 500; let n = 0; for (let i = 0; i < 1000; i++) if (G.tick(q, 1).pirate) n++; assert.equal(n, 0, 'no pirates before the first gull'); q.workers.gull = 1; for (let i = 0; i < 1000; i++) if (G.tick(q, 1).pirate) n++; assert.ok(n >= 3);
+  assert.deepEqual(G.parseSave(JSON.stringify(s)), s);
+});
+test('saves from the first version still load', () => { const o = JSON.parse(JSON.stringify(G.newState())); for (const k of ['bond', 'cool', 'treasures', 'pirateIn', 'quests']) delete o[k]; o.workers = { crab: 9 }; const s = G.parseSave(JSON.stringify(o)); assert.equal(s.workers.crab, 9); assert.equal(s.bond.lvl, 1); assert.equal(s.pirateIn, 150); G.click(s); G.tick(s, 1); });
