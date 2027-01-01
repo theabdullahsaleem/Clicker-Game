@@ -91,17 +91,17 @@ export class Scene {
     const aim = this.ptr ? [max(-1, min(1, (this.ptr[0] - this.x0 - 175 * this.k) / (170 * this.k))), max(-1, min(1, (this.ptr[1] - this.y0 + 24 * this.k) / (130 * this.k)))] : [sin(this.t * .5) * .8, sin(this.t * .37) * .5];
     for (const i of [0, 1]) this.look[i] += (aim[i] - this.look[i]) * min(1, dt * 7);
     for (const q of this.rings) q.t += dt; this.rings = this.rings.filter(q => q.t < .45);
-    if (this.ship) { const p = this.ship; p.t += dt; p.hit = max(0, p.hit - dt * 6); if (p.gone) { p.gone += dt; if (p.gone > 1.6) this.ship = null; } else if (p.t > p.time) p.gone = .01; }
+    if (this.ship && !view.paused) { const p = this.ship; p.t += dt; p.hit = max(0, p.hit - dt * 6); if (p.gone) { p.gone += dt; if (p.gone > 1.6) this.ship = null; } else if (p.t > p.time) p.gone = .01; }
     this.puff = (this.puff || 3) - dt; if (this.puff < 0) { this.puff = 4 + R() * 3; if (view.sleepy || this.idle > 3) for (let i = 0; i < 5; i++) this.add({ k: 'drop', x: HOLE[0], y: HOLE[1] + this.bob(), vx: (R() - .5) * 60, vy: -120 - R() * 80, g: 380, life: .8, r: 3 + R() * 3 }); }
     this.sv += (-this.squash * 420 - this.sv * 13) * dt; this.squash += this.sv * dt * 2.4; this.squash = max(-1, min(1.4, this.squash));
     this.happy = max(view.splash ? 1 : 0, this.happy - dt * 1.5); this.shake = max(0, this.shake - dt); this.flash = max(0, this.flash - dt * 1.4);
     this.blinkIn -= dt; if (this.blinkIn < 0) { this.blink = .13; this.blinkIn = 2 + R() * 3; } this.blink -= dt;
     if (view.splash && !this.calm) { this.emit = (this.emit || 0) + dt * 26; while (this.emit > 1) { this.emit--; this.spout(true); } }
     for (const k in this.pops) { this.pops[k] -= dt * 2.6; if (this.pops[k] <= 0) delete this.pops[k]; }
-    if (this.fish && (this.fish.t += dt) > this.fish.life) this.fish = null;
+    if (this.fish && !view.paused && (this.fish.t += dt) > this.fish.life) this.fish = null;
     const goal = [(this.w / 2 - 60 - this.x0) / this.k, (this.pad.top * .35 - this.y0) / this.k];
     for (const p of this.parts) {
-      if (p.home && p.max - p.life > p.home) { const q = min(1, dt * 9); p.g = 0; p.vx *= .9; p.vy *= .9; p.x += (goal[0] - p.x) * q; p.y += (goal[1] - p.y) * q; if (abs(p.x - goal[0]) + abs(p.y - goal[1]) < 30) { p.life = 0; this.pulse = 1; } }
+      if (p.home && p.max - p.life > p.home) { const q = min(1, dt * 9); const drag = .9 ** (dt * 60); p.g = 0; p.vx *= drag; p.vy *= drag; p.x += (goal[0] - p.x) * q; p.y += (goal[1] - p.y) * q; if (abs(p.x - goal[0]) + abs(p.y - goal[1]) < 30) { p.life = 0; this.pulse = 1; } }
       p.life -= dt; p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; if (p.sea && p.y > 78 && p.vy > 0) p.life = min(p.life, .06); }
     this.parts = this.parts.filter(p => p.life > 0);
     for (const x of this.texts) { x.t += dt; x.y -= dt * 75 * (1 - x.t * .6); } this.texts = this.texts.filter(x => x.t < 1.1);

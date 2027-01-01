@@ -86,3 +86,8 @@ test('pirates can be tapped away and powers can be used', async () => {
   await p.until(`document.querySelectorAll('.power.ready').length===3`); for (const i of [1, 2, 3]) await mouse(p, ...await centre(p, `.power:nth-child(${i})`)); assert.equal(await p.js('__game.s.stats.powers'), 3);
   await p.js(`document.getElementById('btn-bond').click()`); assert.match(await p.js(`document.getElementById('sheet').textContent`), /Friendship level 7/); assert.deepEqual(p.errors, []); await p.close();
 });
+test('pirates and golden fish wait while a menu is open', async () => {
+  const p = await open({ width: 907, height: 510 }); await p.js(`__game.scene.startPirate(5,30);__game.scene.spawnFish()`); await p.until('__game.scene.ship.t>.2');
+  await p.js(`document.getElementById('btn-settings').click()`); const at = () => p.js('[__game.scene.ship.t,__game.scene.fish.t].join()'); await new Promise(r => setTimeout(r, 150));
+  const a = await at(); await new Promise(r => setTimeout(r, 500)); assert.equal(await at(), a); assert.deepEqual(p.errors, []); await p.close();
+});

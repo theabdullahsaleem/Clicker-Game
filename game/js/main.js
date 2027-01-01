@@ -168,7 +168,7 @@ function step(dt) {
     advance(dt);
     const helpers = G.perk(s, 'auto') + (s.buffs.party ? 9 : 0); if (helpers && Math.random() < dt * helpers) scene.poke(0, 0, 0, false, true);
   }
-  view.sea = s.sea; view.hat = s.hat; view.workers = s.workers; view.splash = !!s.buffs.splash; view.party = !!s.buffs.party;
+  view.sea = s.sea; view.hat = s.hat; view.workers = s.workers; view.splash = !!s.buffs.splash; view.party = !!s.buffs.party; view.paused = paused;
   scene.update(dt, view); scene.draw(view); ui.frame(scene.pulse);
   if ((uiAcc += dt) > .1) { uiAcc = 0; G.rollQuests(s); awards(); ui.update(); $('hint').hidden = s.stats.clicks >= 3 || s.dives > 0; }
   if ((saveAcc += dt) > 10) { saveAcc = 0; save(); }
