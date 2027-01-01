@@ -1,0 +1,49 @@
+<!DOCTYPE html><meta charset="utf-8"><title>Cover art</title>
+<style>@font-face{font-family:'Lilita One';src:url(../game/fonts/lilita-one.woff2)}body{margin:0;background:#333}</style><canvas id="c"></canvas>
+<script type="module">
+import { whale, WORKER_ART, backY, pearl, goldfish, star, E, S, at, INK } from '../game/js/art.js';
+const LAY = {
+  landscape: { w: 1920, h: 1080, k: 2.25, x: 985, y: 815, title: [['WHALEY RICH', 960, 262, 268]], pearls: 30 },
+  portrait:  { w: 800, h: 1200, k: 1.2, x: 424, y: 900, title: [['WHALEY', 400, 222, 178], ['RICH', 400, 432, 252]], pearls: 24 },
+  square:    { w: 800, h: 800, k: 1.17, x: 426, y: 622, title: [['WHALEY', 400, 148, 168], ['RICH', 400, 296, 186]], pearls: 20 },
+};
+window.render = async name => {
+  await document.fonts.load('100px "Lilita One"');
+  const L = LAY[name], cv = document.getElementById('c'), c = cv.getContext('2d'), { w, h, k, x, y } = L; cv.width = w; cv.height = h;
+  const rnd = i => { const v = Math.sin(i * 91.7) * 43758.5; return v - Math.floor(v); }, hz = y + 5 * k;
+  let g = c.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, '#1f9bff'); g.addColorStop(1, '#b9f1ff'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+  c.save(); c.translate(x, y - 60 * k); g = c.createRadialGradient(0, 0, 0, 0, 0, w); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,.05)'); c.fillStyle = g; for (let i = 0; i < 18; i++) { c.rotate(Math.PI / 9); c.beginPath(); c.moveTo(0, 0); c.lineTo(-w * .12, -w * 1.3); c.lineTo(w * .12, -w * 1.3); c.fill(); } c.restore();
+  for (const [u, v, s] of [[.08, .5, 1], [.95, .42, 1.15], [.9, .58, .7]]) at(c, w * u, h * v, 0, s * k * 1.1, s * k * 1.1, () => { E(c, 0, 0, 62, 19, '#fff', 0); E(c, -20, -14, 28, 22, '#fff', 0); E(c, 18, -19, 32, 27, '#fff', 0); });
+  const sea = (yy, a, top, bot, amp) => { c.beginPath(); for (let i = 0; i <= w + 6; i += 6) c.lineTo(i, yy + Math.sin(i / (58 * k) + a) * amp * k); c.lineTo(w, h); c.lineTo(0, h); const q = c.createLinearGradient(0, yy, 0, h); q.addColorStop(0, top); q.addColorStop(1, bot); c.fillStyle = q; c.fill(); };
+  sea(hz, 1, '#27b6ec', '#0f6fc2', 4);
+  const W = (id, px, s, dy = 0) => at(c, px, backY(px) + 6 + dy, 0, s, s, () => WORKER_ART[id](c, .25));
+  c.save(); c.translate(x, y); c.scale(k, k); c.rotate(-.03);
+  whale(c, { t: .35, squash: 0, happy: 1, sea: 'tropic', hat: 'crown' }, () => { W('lighthouse', -134, 1); W('palm', -86, .95, 3); W('mill', -28, 1.12); W('palm', 36, .8, 3); W('crab', -104, .85, 14); W('crab', -4, .85, 12); W('crab', 72, .8, 16); });
+  for (let i = L.pearls - 1; i >= 0; i--) { const side = i % 2 ? 1 : -1, q = .06 + .94 * i / L.pearls, px = 130 + side * q * (side > 0 ? 118 : 62) + (rnd(i) - .5) * 12, py = -116 - Math.sin(Math.min(q * 1.25, 1) * Math.PI * .62) * 78 + (rnd(i + 50) - .5) * 16; if (i % 5 === 3) E(c, px, py, 5, 7, '#dff8ff', 1.5); else pearl(c, px, py, 7 + rnd(i + 9) * 5, i % 3 === 0); }
+  c.restore();
+  c.globalAlpha = .6; sea(y + 64 * k, 2.4, '#35c0f2', '#0b5db0', 7); c.globalAlpha = 1;
+  c.beginPath(); for (let i = 0; i <= w + 6; i += 6) c.lineTo(i, y + 64 * k + Math.sin(i / (58 * k) + 2.4) * 7 * k); c.lineWidth = 4 * k; c.strokeStyle = '#fff'; c.stroke();
+  const side = name === 'landscape'; if (side) { at(c, 190, 985, -.05, 2.5, 2.5, () => WORKER_ART.penguin(c, .4)); at(c, 1740, 955, .04, 2.3, 2.3, () => WORKER_ART.tug(c, .4)); } else { at(c, 120, h - 62, -.05, 1.5, 1.5, () => WORKER_ART.penguin(c, .4)); at(c, w - 130, h - 58, .04, 1.45, 1.45, () => WORKER_ART.tug(c, .4)); }
+  c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
+  for (const [text, tx, ty, size] of L.title) {
+    c.font = `${size}px "Lilita One"`; const gap = size * .012, ws = [...text].map(ch => c.measureText(ch).width + gap), total = ws.reduce((a, b) => a + b, 0);
+    for (const pass of [0, 1, 2]) { let cx = tx - total / 2; [...text].forEach((ch, i) => { const mid = cx + ws[i] / 2, u = (mid - tx) / (total / 2); cx += ws[i]; c.save(); c.translate(mid, ty + u * u * size * .1); c.rotate(u * .05);
+      if (pass === 0) { c.strokeStyle = INK; c.lineWidth = size * .2; c.strokeText(ch, 0, size * .05); c.strokeText(ch, 0, 0); }
+      else if (pass === 1) { c.strokeStyle = '#fff'; c.lineWidth = size * .075; c.strokeText(ch, 0, 0); }
+      else { const t = c.createLinearGradient(0, -size * .75, 0, 0); t.addColorStop(0, '#fff27a'); t.addColorStop(.5, '#ffc928'); t.addColorStop(1, '#ff8a1f'); c.fillStyle = t; c.fillText(ch, 0, 0); } c.restore(); }); }
+  }
+  return true;
+};
+// Encodes frames one at a time, so memory use stays small.
+window.encode = async (dir, count, w, h, fps) => {
+  let avcC = null, fail = null; const out = [], b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s); };
+  const enc = new VideoEncoder({ error: e => { fail = e; }, output: (ch, meta) => { if (meta && meta.decoderConfig && !avcC) avcC = b64(new Uint8Array(meta.decoderConfig.description)); const u = new Uint8Array(ch.byteLength); ch.copyTo(u); out.push({ key: ch.type === 'key', data: b64(u) }); } });
+  enc.configure({ codec: 'avc1.640028', width: w, height: h, framerate: fps, bitrate: 1e7, latencyMode: 'realtime', avc: { format: 'avc' } });
+  for (let i = 0; i < count; i++) {
+    const bm = await createImageBitmap(await (await fetch(`../.shots/${dir}/${i}.jpg`)).blob()), f = new VideoFrame(bm, { timestamp: Math.round(i * 1e6 / fps) });
+    enc.encode(f, { keyFrame: i % fps === 0 }); f.close(); bm.close(); while (enc.encodeQueueSize > 4) await new Promise(r => setTimeout(r, 2)); if (fail) throw fail;
+  }
+  await enc.flush(); return { avcC, samples: out };
+};
+window.ready = true;
+</script>

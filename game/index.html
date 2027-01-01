@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Whaley Rich</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="description" content="Tickle a giant whale, collect pearls and build a tiny town on its back.">
+<link rel="icon" href="data:,">
+<link rel="preload" href="fonts/lilita-one.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app" hidden>
+  <main id="stage" aria-label="Tickle the whale">
+    <canvas id="scene"></canvas>
+    <div id="hud">
+      <div id="count"><canvas data-icon="pearl" data-size="38"></canvas><span id="pearls">0</span></div>
+      <div id="rate">0 per second</div>
+      <div id="buffs"></div>
+    </div>
+    <div id="corner">
+      <button id="btn-settings" class="round" aria-label="Settings"><canvas data-icon="gear" data-size="30"></canvas></button>
+      <button id="btn-sound" class="round" aria-label="Sound on or off"><canvas data-icon="soundOn" data-size="28"></canvas></button>
+    </div>
+    <button id="btn-gift" class="round" aria-label="Daily gift" hidden><canvas data-icon="gift" data-size="40"></canvas></button>
+    <div id="hint" hidden><div class="bubble">Tickle me!</div><canvas data-icon="hand" data-size="74"></canvas></div>
+    <div id="bottom">
+      <div id="meter"><div id="meter-fill"></div><span id="meter-text">Giggle meter</span></div>
+      <button id="goal"><span id="goal-fill"></span><span id="goal-text"></span><span id="goal-prize"></span></button>
+    </div>
+  </main>
+  <aside id="panel">
+    <nav id="tabs" role="tablist"></nav>
+    <div id="list"></div>
+  </aside>
+  <div id="toasts" aria-live="polite"></div>
+  <div id="modal" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
+</div>
+<div id="loading">Loading...</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

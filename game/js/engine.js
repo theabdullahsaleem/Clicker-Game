@@ -1,0 +1,223 @@
+// Pure game rules: no DOM, no audio. Runs in the browser and in Node tests.
+import {
+  WORKERS, UPGRADES, PERKS, GOALS, AWARDS, SEAS, HATS, MILESTONES, COST_GROWTH,
+  STAR_BONUS, STAR_BASE, STAR_POW, AWARD_BONUS,
+} from './data.js';
+
+export const SAVE_VERSION = 1;
+const byId = list => Object.fromEntries(list.map(x => [x.id, x]));
+export const WORKER = byId(WORKERS), UPGRADE = byId(UPGRADES), PERK = byId(PERKS);
+const MAX = 1e300;
+
+export function newState() {
+  return {
+    v: SAVE_VERSION, t: Date.now(),
+    pearls: 0, run: 0, earned: 0,
+    workers: {}, upgrades: {}, perks: {}, awards: {},
+    stars: 0, starsTotal: 0, dives: 0, goal: 0,
+    meter: 0, buffs: {}, fishIn: 45,
+    gift: { day: '', streak: 0 },
+    sea: 'tropic', hat: 'none',
+    sound: true, music: true,
+    stats: { clicks: 0, splashes: 0, fish: 0, upgrades: 0, perks: 0, gifts: 0, time: 0, best: 0 },
+  };
+}
+
+const num = (v, d = 0) => (typeof v === 'number' && isFinite(v) && v >= 0 ? v : d);
+/** Turn any saved blob into a valid state. Never throws; returns null if unusable. */
+export function parseSave(text) {
+  let raw;
+  try { raw = JSON.parse(text); } catch { return null; }
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const s = newState();
+  const obj = o => (o && typeof o === 'object' ? o : {});
+  for (const k of ['t', 'pearls', 'run', 'earned', 'stars', 'starsTotal', 'dives', 'goal', 'fishIn']) s[k] = num(raw[k], s[k]);
+  s.meter = Math.min(0.99, num(raw.meter));
+  s.goal = Math.min(GOALS.length, Math.floor(s.goal));
+  for (const w of WORKERS) { const n = Math.floor(num(obj(raw.workers)[w.id])); if (n) s.workers[w.id] = Math.min(n, 5000); }
+  for (const u of UPGRADES) if (obj(raw.upgrades)[u.id]) s.upgrades[u.id] = 1;
+  for (const p of PERKS) { const n = Math.floor(num(obj(raw.perks)[p.id])); if (n) s.perks[p.id] = Math.min(n, p.max); }
+  for (const a of AWARDS) if (obj(raw.awards)[a.id]) s.awards[a.id] = 1;
+  for (const k in s.stats) s.stats[k] = num(obj(raw.stats)[k]);
+  const g = obj(raw.gift);
+  s.gift = { day: typeof g.day === 'string' ? g.day : '', streak: num(g.streak) };
+  if (SEAS.some(x => x.id === raw.sea && s.dives >= x.dives)) s.sea = raw.sea;
+  if (HATS.some(x => x.id === raw.hat && awardCount(s) >= x.need)) s.hat = raw.hat;
+  s.sound = raw.sound !== false; s.music = raw.music !== false;
+  return s;
+}
+
+export const perk = (s, id) => s.perks[id] || 0;
+export const awardCount = s => Object.keys(s.awards).length;
+export const milestonesHit = n => MILESTONES.filter(m => n >= m).length;
+export const nextMilestone = n => MILESTONES.find(m => m > n) || 0;
+
+export function globalMult(s) {
+  let m = (1 + STAR_BONUS * s.starsTotal) * (1 + AWARD_BONUS * awardCount(s)) * (1 + 0.25 * perk(s, 'star'));
+  for (const u of UPGRADES) if (u.kind === 'all' && s.upgrades[u.id]) m *= u.mult;
+  return m;
+}
+/** Output of a single worker of this kind, before temporary buffs. */
+export function workerEach(s, id, n = s.workers[id] || 0) {
+  let v = WORKER[id].pps * Math.pow(2, milestonesHit(n));
+  for (const u of UPGRADES) if (u.worker === id && s.upgrades[u.id]) v *= u.mult;
+  return v * globalMult(s);
+}
+export function basePps(s) {
+  let v = 0;
+  for (const w of WORKERS) if (s.workers[w.id]) v += workerEach(s, w.id) * s.workers[w.id];
+  return v;
+}
+export const BUFFS = {
+  splash: { name: 'Splash Time', pps: 2, click: 4 },
+  rush: { name: 'Golden Rush', pps: 5, click: 1 },
+  fingers: { name: 'Magic Feather', pps: 1, click: 8 },
+};
+const buffMult = (s, key) => Object.keys(s.buffs).reduce((m, b) => m * BUFFS[b][key], 1);
+export const pps = s => basePps(s) * buffMult(s, 'pps');
+export function clickValue(s) {
+  let v = 1, share = 0;
+  for (const u of UPGRADES) if (s.upgrades[u.id]) { if (u.kind === 'click') v *= u.mult; else if (u.kind === 'share') share += u.add; }
+  return (v * globalMult(s) + basePps(s) * share) * buffMult(s, 'click');
+}
+
+const discount = s => 1 - 0.04 * perk(s, 'cheap');
+export function workerCost(s, id, n = 1) {
+  const own = s.workers[id] || 0, g = COST_GROWTH;
+  return Math.ceil(WORKER[id].base * discount(s) * Math.pow(g, own) * (Math.pow(g, n) - 1) / (g - 1));
+}
+export function maxAffordable(s, id) {
+  const own = s.workers[id] || 0, g = COST_GROWTH;
+  let n = Math.floor(Math.log(s.pearls * (g - 1) / (WORKER[id].base * discount(s) * Math.pow(g, own)) + 1) / Math.log(g));
+  n = Math.max(0, n || 0);
+  while (n > 0 && workerCost(s, id, n) > s.pearls) n--;
+  return n;
+}
+export const perkCost = (s, id) => Math.round(PERK[id].cost * Math.pow(PERK[id].grow, perk(s, id)));
+
+export function earn(s, v) {
+  if (!(v > 0)) return;
+  s.pearls = Math.min(MAX, s.pearls + v); s.run = Math.min(MAX, s.run + v); s.earned = Math.min(MAX, s.earned + v);
+}
+export function buyWorker(s, id, n = 1) {
+  const c = workerCost(s, id, n);
+  if (n < 1 || s.pearls < c) return false;
+  s.pearls -= c; s.workers[id] = (s.workers[id] || 0) + n;
+  return true;
+}
+export function upgradeVisible(s, u) {
+  if (s.upgrades[u.id]) return false;
+  if (u.kind === 'worker') return (s.workers[u.worker] || 0) >= u.need;
+  return s.run >= u.cost * 0.4;
+}
+export function buyUpgrade(s, id) {
+  const u = UPGRADE[id];
+  if (!u || !upgradeVisible(s, u) || s.pearls < u.cost) return false;
+  s.pearls -= u.cost; s.upgrades[id] = 1; s.stats.upgrades++;
+  return true;
+}
+export function buyPerk(s, id) {
+  const p = PERK[id], c = perkCost(s, id);
+  if (perk(s, id) >= p.max || s.stars < c) return false;
+  s.stars -= c; s.perks[id] = perk(s, id) + 1; s.stats.perks++;
+  return true;
+}
+
+/** One tickle. Returns what happened so the view can react. */
+export function click(s, auto = false) {
+  const v = clickValue(s);
+  earn(s, v);
+  if (!auto) s.stats.clicks++;
+  let splash = false;
+  if (!s.buffs.splash) {
+    s.meter += (auto ? 0.004 : 0.015) * (1 + 0.25 * perk(s, 'meter'));
+    if (s.meter >= 1) { s.meter = 0; s.buffs.splash = splashLength(s); s.stats.splashes++; splash = true; }
+  }
+  return { value: v, splash };
+}
+export const splashLength = s => 10 + 2 * perk(s, 'splash');
+
+let autoAcc = 0;
+/** Advance time. Splits the step at buff expiry so long frames stay exact. */
+export function tick(s, dt) {
+  const ev = { fish: false, splash: false };
+  dt = Math.max(0, dt);
+  s.stats.time += dt;
+  s.fishIn -= dt;
+  if (s.fishIn <= 0) { ev.fish = true; s.fishIn = fishDelay(s); }
+  const rate = perk(s, 'auto');
+  if (rate) {
+    autoAcc += Math.min(dt, 5) * rate;
+    while (autoAcc >= 1) { autoAcc--; if (click(s, true).splash) ev.splash = true; }
+  }
+  let left = dt;
+  while (left > 0) {
+    let step = left;
+    for (const b in s.buffs) step = Math.min(step, s.buffs[b]);
+    earn(s, pps(s) * step);
+    for (const b in s.buffs) { s.buffs[b] -= step; if (s.buffs[b] <= 1e-6) delete s.buffs[b]; }
+    left -= step;
+    if (step <= 0) break;
+  }
+  if (!s.buffs.splash) s.meter = Math.max(0, s.meter - dt * 0.006);
+  s.stats.best = Math.max(s.stats.best, basePps(s));
+  return ev;
+}
+export const fishDelay = s => (70 + Math.random() * 60) / (1 + 0.2 * perk(s, 'fish'));
+
+export function catchFish(s, roll = Math.random()) {
+  s.stats.fish++;
+  if (roll < 0.45) { const v = Math.max(40, clickValue(s) * 15, basePps(s) * 90); earn(s, v); return { type: 'pearls', value: v }; }
+  if (roll < 0.75) { s.buffs.rush = 20; return { type: 'rush', time: 20 }; }
+  s.buffs.fingers = 12; return { type: 'fingers', time: 12 };
+}
+
+export const offlineHours = s => [2, 4, 8, 12, 24][perk(s, 'offtime')];
+export function offlineGain(s, seconds) {
+  const t = Math.min(Math.max(0, seconds), offlineHours(s) * 3600);
+  return { time: t, value: basePps(s) * t * (0.5 + 0.1 * perk(s, 'offrate')) };
+}
+
+export const currentGoal = s => GOALS[s.goal] || null;
+export function goalReady(s) { const g = currentGoal(s); return !!g && g.get(s) >= g.n; }
+export const goalReward = s => Math.max(10 * Math.pow(1.35, Math.min(s.goal, 20)), basePps(s) * 30);
+export function claimGoal(s) {
+  if (!goalReady(s)) return 0;
+  const v = goalReward(s); earn(s, v); s.goal++;
+  return v;
+}
+
+export function checkAwards(s) {
+  const got = [];
+  for (const a of AWARDS) if (!s.awards[a.id] && a.test(s)) { s.awards[a.id] = 1; got.push(a); }
+  return got;
+}
+
+/** Starfish you would receive for diving right now. */
+export const starsFor = run => (run < STAR_BASE ? 0 : Math.floor(5 * Math.pow(run / STAR_BASE, STAR_POW)));
+export const runForStars = n => STAR_BASE * Math.pow(Math.max(n, 5) / 5, 1 / STAR_POW);
+export function dive(s) {
+  const gain = starsFor(s.run);
+  if (gain < 1) return 0;
+  s.stars += gain; s.starsTotal += gain; s.dives++;
+  s.pearls = 0; s.run = 0; s.workers = {}; s.upgrades = {}; s.buffs = {}; s.meter = 0;
+  if (perk(s, 'start')) s.workers.crab = perk(s, 'start') * 10;
+  const sea = SEAS.find(x => x.dives === s.dives);
+  if (sea) s.sea = sea.id;
+  return gain;
+}
+
+export const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+export const giftReady = (s, now = new Date()) => s.gift.day !== dayKey(now) && s.stats.clicks >= 30;
+export function giftPreview(s, now = new Date()) {
+  const y = new Date(now); y.setDate(y.getDate() - 1);
+  const streak = s.gift.day === dayKey(y) ? s.gift.streak + 1 : 1;
+  return { streak, value: Math.max(100, basePps(s) * 300) * Math.min(streak, 7) };
+}
+export function openGift(s, now = new Date()) {
+  if (!giftReady(s, now)) return null;
+  const g = giftPreview(s, now);
+  s.gift = { day: dayKey(now), streak: g.streak }; s.stats.gifts++;
+  earn(s, g.value);
+  return g;
+}

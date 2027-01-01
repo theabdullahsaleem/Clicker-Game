@@ -1,0 +1,57 @@
+# Whaley Rich
+
+An idle clicker about a giant, ticklish whale with a tiny town on its back. Plain HTML, CSS and JavaScript: no engine, no dependencies, about 80 KB zipped.
+
+## Play it
+
+Online: https://theabdullahsaleem.github.io/Clicker-Game/
+
+Locally: run `npm start`, then open http://localhost:8080 (needs Node.js 22 or newer).
+
+## What is in here
+
+| Folder | Contents |
+| --- | --- |
+| `game/` | The game itself. `js/data.js` holds all content and balance numbers |
+| `dist/whaley-rich.zip` | The file to upload to CrazyGames |
+| `marketing/` | Three cover images and two preview videos in the required sizes |
+| `tests/` | Rules tests and real browser tests |
+| `tools/` | Local server, build, balance simulator, cover and video makers |
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `npm start` | Play locally |
+| `npm test` | Run every test (uses installed Edge or Chrome) |
+| `npm run build` | Rebuild `dist/whaley-rich.zip` and check the CrazyGames limits |
+| `npm run balance` | Simulate a player. `node tools/balance.mjs 7 120` = 7 clicks/s for 120 minutes |
+| `npm run deploy` | Publish the committed game to GitHub Pages |
+| `node tools/covers.mjs` | Redraw the covers |
+| `node tools/video.mjs landscape` | Re-record a preview video (or `portrait`) |
+
+## Submitting to CrazyGames
+
+1. Upload `dist/whaley-rich.zip` as an HTML5 game.
+2. Turn on **Progress Save** (the game saves through the SDK data module).
+3. Mobile: supported, both orientations.
+4. Upload the files from `marketing/`.
+5. Play it once in their Preview tool before submitting.
+
+**Description**
+
+> Meet the world's most ticklish whale! Tickle it to spout shiny pearls, then hire a crew of crabs, gulls, penguins and tiny tugboats to collect even more. Watch a little town grow on the whale's back, fill the giggle meter to set off Splash Time, and catch leaping golden fish for big bonuses. When you are ready, take a Deep Dive to discover new seas and earn starfish that make every journey faster. Your crew keeps working while you are away.
+
+**Controls**
+
+> Click or tap the whale to tickle it (hold to keep tickling). Space also works. Click the cards to hire crew and buy upgrades.
+
+**Category and tags:** Clicker. Idle, Animal, Incremental, Casual, Mouse
+
+## Ads
+
+There are none. Basic Launch does not allow them. If the game is picked for Full Launch, ads have to be added through the CrazyGames SDK (`game/js/sdk.js` is the place).
+
+## Credits
+
+Art, sound and code were made for this game. Fonts: Lilita One and Fredoka, both under the SIL Open Font License (see `game/fonts/`).
