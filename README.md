@@ -21,7 +21,8 @@ Locally: run `npm start`, then open http://localhost:8080 (needs Node.js 22 or n
 | Folder | Contents |
 | --- | --- |
 | `game/` | The game itself. `js/data.js` holds all content and balance numbers |
-| `dist/whaley-rich.zip` | The file to upload to CrazyGames |
+| `dist/upload/` | The files to upload to CrazyGames (it does not accept zips) |
+| `dist/whaley-rich.zip` | The same game as one zip, for backup or other sites |
 | `marketing/` | Three cover images and two preview videos in the required sizes |
 | `tests/` | Rules tests and real browser tests |
 | `tools/` | Local server, build, balance simulator, cover and video makers |
@@ -32,7 +33,7 @@ Locally: run `npm start`, then open http://localhost:8080 (needs Node.js 22 or n
 | --- | --- |
 | `npm start` | Play locally |
 | `npm test` | Run every test (uses installed Edge or Chrome) |
-| `npm run build` | Rebuild `dist/whaley-rich.zip` and check the CrazyGames limits |
+| `npm run build` | Rebuild `dist/` and check the CrazyGames limits |
 | `npm run balance` | Simulate a player. `node tools/balance.mjs 7 120` = 7 clicks/s for 120 minutes |
 | `npm run deploy` | Publish the committed game to GitHub Pages |
 | `node tools/covers.mjs` | Redraw the covers |
@@ -40,7 +41,7 @@ Locally: run `npm start`, then open http://localhost:8080 (needs Node.js 22 or n
 
 ## Submitting to CrazyGames
 
-1. Upload `dist/whaley-rich.zip` as an HTML5 game.
+1. Choose HTML5 and drag in all the files from `dist/upload/`.
 2. Turn on **Progress Save** (the game saves through the SDK data module).
 3. Mobile: supported, both orientations.
 4. Upload the files from `marketing/`.
@@ -58,7 +59,7 @@ Locally: run `npm start`, then open http://localhost:8080 (needs Node.js 22 or n
 
 ## Ads (only after the Full Launch invitation)
 
-Ads are built in but switched off, because Basic Launch does not allow them. When CrazyGames invites the game to Full Launch, set `ADS_ENABLED = true` in `game/js/data.js`, delete the "ads stay off" test, run `npm run build` and upload the new zip. To try them locally open http://localhost:8080/?ads
+Ads are built in but switched off, because Basic Launch does not allow them. When CrazyGames invites the game to Full Launch, set `ADS_ENABLED = true` in `game/js/data.js`, delete the "ads stay off" test, run `npm run build` and upload the new files. To try them locally open http://localhost:8080/?ads
 
 - Rewarded: optional "double it" button on the daily gift and on offline earnings
 - Midgame: after a Deep Dive, never in the first five minutes
