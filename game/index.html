@@ -23,7 +23,7 @@
       <button id="btn-settings" class="round" aria-label="Settings"><canvas data-icon="gear" data-size="30"></canvas></button>
       <button id="btn-sound" class="round" aria-label="Sound on or off"><canvas data-icon="soundOn" data-size="28"></canvas></button>
     </div>
-    <button id="btn-gift" class="round" aria-label="Daily gift" hidden><canvas data-icon="gift" data-size="40"></canvas></button>
+    <button id="btn-gift" class="round" aria-label="Daily gift and quests" hidden><canvas data-icon="gift" data-size="40"></canvas><span class="dot" id="gift-dot" hidden>!</span></button>
     <div id="hint" hidden><div class="bubble">Tickle me!</div><canvas data-icon="hand" data-size="74"></canvas></div>
     <div id="bottom">
       <div id="meter"><div id="meter-fill"></div><span id="meter-text">Giggle meter</span></div>
@@ -35,6 +35,7 @@
     <div id="list"></div>
   </aside>
   <div id="toasts" aria-live="polite"></div>
+  <div id="ad-wait" hidden>One moment...</div>
   <div id="modal" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
 </div>
 <div id="loading">Loading...</div>

@@ -117,7 +117,7 @@ export class UI {
     set($('rate'), `${fmt(G.pps(s))} per second`);
     const g = G.currentGoal(s), ready = G.goalReady(s); $('goal').hidden = !g;
     if (g) { cls($('goal'), 'ready', ready); const have = Math.min(g.n, g.get(s)); set($('goal-text'), ready ? 'Goal complete! Tap to collect' : g.text + (g.n > 1 ? ` (${fmt(have)}/${fmt(g.n)})` : '')); set($('goal-prize'), '+' + fmt(G.goalReward(s))); $('goal-fill').style.transform = `scaleX(${have / g.n})`; }
-    $('btn-gift').hidden = !G.giftReady(s);
+    const due = G.giftReady(s) || s.quests.ids.some(id => G.questReady(s, id)); $('btn-gift').hidden = s.stats.clicks < 30; $('gift-dot').hidden = !due; cls($('btn-gift'), 'ready', due);
     const key = Object.keys(s.buffs).map(b => b + Math.ceil(s.buffs[b])).join();
     if (key !== this.buffKey) { const box = $('buffs'); this.buffKey = key; for (const c of [...box.children]) if (!s.buffs[c.dataset.b]) c.remove(); for (const b in s.buffs) { let c = box.querySelector(`[data-b=${b}]`); if (!c) { c = el('span', 'buff'); c.dataset.b = b; box.append(c); } const d = G.BUFFS[b]; c.textContent = b === 'splash' ? `${d.name}! ${Math.ceil(s.buffs[b])}s` : `${d.name} x${d.pps > 1 ? d.pps : d.click} ${Math.ceil(s.buffs[b])}s`; } }
   }

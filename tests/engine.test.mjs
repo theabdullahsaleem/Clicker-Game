@@ -51,3 +51,11 @@ test('saves round-trip and broken saves never crash', () => {
   assert.equal(q.pearls, 0); assert.equal(q.workers.crab, undefined); assert.equal(q.workers.gull, 5000); assert.equal(q.perks.auto, 5); assert.equal(q.sea, 'tropic'); assert.equal(q.hat, 'none'); assert.equal(q.goal, D.GOALS.length);
 });
 test('very long play stays finite', () => { const s = G.newState(); for (const w of D.WORKERS) s.workers[w.id] = 5000; s.starsTotal = 1e9; G.tick(s, 1e9); assert.ok(Number.isFinite(s.pearls)); });
+test('daily quests: three a day, claim once, starfish for all', () => {
+  const s = G.newState(), d = new Date(2027, 0, 5); s.stats.clicks = 999; assert.ok(G.rollQuests(s, d)); assert.ok(!G.rollQuests(s, d)); assert.equal(new Set(s.quests.ids).size, 3);
+  for (const id of s.quests.ids) { assert.equal(G.questHave(s, id), 0, 'old progress does not count'); assert.equal(G.claimQuest(s, id), null); }
+  for (const k in s.stats) s.stats[k] += 1000; const got = s.quests.ids.map(id => G.claimQuest(s, id)); assert.deepEqual(got.map(x => x.stars), [0, 0, D.QUEST_STARS]); assert.equal(G.claimQuest(s, s.quests.ids[0]), null);
+  assert.deepEqual(G.parseSave(JSON.stringify(s)).quests, s.quests); assert.ok(G.rollQuests(s, new Date(2027, 0, 6)));
+  const seen = new Set(); for (let i = 0; i < 40; i++) { const q = G.newState(); G.rollQuests(q, new Date(2027, 0, i)); assert.equal(new Set(q.quests.ids).size, 3); q.quests.ids.forEach(x => seen.add(x)); } assert.equal(seen.size, D.QUESTS.length);
+});
+test('ads stay off for Basic Launch', () => assert.equal(D.ADS_ENABLED, false));

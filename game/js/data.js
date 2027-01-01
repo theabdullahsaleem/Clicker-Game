@@ -1,5 +1,8 @@
 // All game content and balance numbers live here.
 
+// Keep this false until CrazyGames invites the game to Full Launch: ads are not allowed before that.
+export const ADS_ENABLED = false;
+
 export const WORKERS = [
   { id: 'crab',       name: 'Coin Crab',      base: 12,     pps: 0.3,    desc: 'Pinches pearls off the beach' },
   { id: 'gull',       name: 'Gull Courier',   base: 110,    pps: 2,      desc: 'Air mail, mostly pearls' },
@@ -63,7 +66,7 @@ export const PERKS = [
   { id: 'star',    name: 'Star Power',      max: 10, cost: 5, grow: 1.9, icon: 'star',      desc: l => `All earnings +${l * 25}%` },
 ];
 export const STAR_BONUS = 0.05;
-export const STAR_BASE = 1.5e8;
+export const STAR_BASE = 1e7;
 export const STAR_POW = 0.2;
 
 export const SEAS = [
@@ -126,6 +129,16 @@ export const GOALS = [
   own('castle', 50),
   { text: 'Complete 10 Deep Dives', n: 10, get: s => s.dives },
 ];
+
+// Three of these are picked each day. `key` is the counter that is measured.
+export const QUESTS = [
+  { id: 'tickle', key: 'clicks', n: 300, text: 'Tickle the whale 300 times', icon: 'hand' },
+  { id: 'splash', key: 'splashes', n: 4, text: 'Trigger Splash Time 4 times', icon: 'splash' },
+  { id: 'fish', key: 'fish', n: 3, text: 'Tap 3 golden fish', icon: 'goldfish' },
+  { id: 'hire', key: 'hired', n: 40, text: 'Hire 40 crew', icon: 'crab' },
+  { id: 'upgrade', key: 'upgrades', n: 6, text: 'Buy 6 upgrades', icon: 'upgrade' },
+];
+export const QUEST_STARS = 2;
 
 const A = (id, name, desc, test) => ({ id, name, desc, test });
 export const AWARDS = [

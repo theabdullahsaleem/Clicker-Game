@@ -1,5 +1,5 @@
 // All sound is synthesised, so there is nothing to download.
-let ctx, master, sfxBus, musicBus, timer, next = 0, step = 0, sfxOn = true, musicOn = true, forced = false, noiseBuf;
+let ctx, master, sfxBus, musicBus, timer, next = 0, step = 0, sfxOn = true, musicOn = true, forced = false, ad = false, noiseBuf;
 const hz = m => 440 * 2 ** ((m - 69) / 12);
 
 export function unlock() {
@@ -14,8 +14,8 @@ export function unlock() {
   }
   if (ctx.state !== 'running') ctx.resume().catch(() => {});
 }
-function apply() { if (!ctx) return; const t = ctx.currentTime; master.gain.setTargetAtTime(forced || document.hidden ? 0 : .8, t, .03); sfxBus.gain.setTargetAtTime(sfxOn ? .9 : 0, t, .03); musicBus.gain.setTargetAtTime(musicOn ? .3 : 0, t, .1); }
-export function setAudio(o) { if ('sfx' in o) sfxOn = o.sfx; if ('music' in o) musicOn = o.music; if ('forced' in o) forced = o.forced; apply(); }
+function apply() { if (!ctx) return; const t = ctx.currentTime; master.gain.setTargetAtTime(forced || ad || document.hidden ? 0 : .8, t, .03); sfxBus.gain.setTargetAtTime(sfxOn ? .9 : 0, t, .03); musicBus.gain.setTargetAtTime(musicOn ? .3 : 0, t, .1); }
+export function setAudio(o) { if ('sfx' in o) sfxOn = o.sfx; if ('music' in o) musicOn = o.music; if ('forced' in o) forced = o.forced; if ('ad' in o) ad = o.ad; apply(); }
 export const isForcedMute = () => forced;
 document.addEventListener('visibilitychange', apply);
 
@@ -39,7 +39,7 @@ const FX = {
   dive(t) { noise(t, 2.2, .55, 1800, 160); song(t + .1); song(t + 1.5); },
 };
 function song(t) { const o = ctx.createOscillator(), g = ctx.createGain(), v = ctx.createOscillator(), vg = ctx.createGain(); v.frequency.value = 6; vg.gain.value = 9; v.connect(vg).connect(o.frequency); o.frequency.setValueAtTime(260, t); o.frequency.exponentialRampToValueAtTime(620, t + .35); o.frequency.exponentialRampToValueAtTime(330, t + .9); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.16, t + .12); g.gain.linearRampToValueAtTime(0, t + .95); o.connect(g).connect(sfxBus); o.start(t); v.start(t); o.stop(t + 1); v.stop(t + 1); }
-export function play(name) { if (!ctx || ctx.state !== 'running' || !sfxOn || forced || document.hidden) return; FX[name](ctx.currentTime); }
+export function play(name) { if (!ctx || ctx.state !== 'running' || !sfxOn || forced || ad || document.hidden) return; FX[name](ctx.currentTime); }
 
 // A gentle island tune: 16 bars, chosen from a few phrases so it does not grate.
 const CH = [[48, 52, 55], [45, 48, 52], [41, 45, 48], [43, 47, 50], [48, 52, 55], [40, 43, 47], [41, 45, 48], [43, 47, 50]];

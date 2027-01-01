@@ -3,11 +3,11 @@ import { Scene } from './scene.js';
 import { UI, $, el, paint, paintStatic, iconCanvas } from './ui.js';
 import { icon } from './art.js';
 import { fmt, fmtTime } from './format.js';
-import { SEAS } from './data.js';
+import { SEAS, QUESTS, QUEST_STARS } from './data.js';
 import * as Audio from './audio.js';
 import * as Sdk from './sdk.js';
 
-let s, ui, scene, last = performance.now(), paused = false, uiAcc = 0, saveAcc = 0, autoAcc = 0, resetting = false;
+let s, ui, scene, last = performance.now(), paused = false, uiAcc = 0, saveAcc = 0, autoAcc = 0, resetting = false, player = '';
 const view = { sea: 'tropic', hat: 'none', workers: {}, splash: false, sleepy: true };
 
 function save() { if (resetting) return; s.t = Date.now(); Sdk.writeSave(JSON.stringify(s)); }
@@ -36,7 +36,7 @@ const act = {
     ui.modal((m, close) => {
       m.append(el('h2', '', 'Take a Deep Dive?'), iconCanvas('star', 84), el('div', 'prize', `+${fmt(n)} starfish`), el('p', '', `Permanent +${fmt(n * 5)}% earnings${next ? `, and you will discover <b>${next.name}</b>` : ''}. Your pearls, crew and upgrades start over.`));
       const go = el('button', 'big go', 'Dive!'), no = el('button', 'big', 'Not yet'); m.append(go, no); no.onclick = close;
-      go.onclick = () => { close(); scene.startDive(); Audio.play('dive'); setTimeout(() => { G.dive(s); scene.parts = []; awards(); save(); ui.open('dive'); ui.toast('star', `+${fmt(n)} starfish`, next ? `Welcome to ${next.name}!` : 'A fresh journey begins'); Sdk.happytime(); }, 1150); go.onclick = null; };
+      go.onclick = () => { close(); scene.startDive(); Audio.play('dive'); setTimeout(() => { G.dive(s); scene.parts = []; awards(); save(); ui.open('dive'); ui.toast('star', `+${fmt(n)} starfish`, next ? `Welcome to ${next.name}!` : 'A fresh journey begins'); Sdk.happytime(); setTimeout(() => { if (Sdk.adsReady() && s.stats.time > 300 && !paused) ad('midgame'); }, 2200); }, 1150); go.onclick = null; };
     });
   },
 };
@@ -46,19 +46,47 @@ function catchFish(p) {
   const r = G.catchFish(s); scene.fish = null; scene.burst(p[0], p[1], 22, true); Audio.play('fish');
   scene.text(p[0], p[1] - 30, r.type === 'pearls' ? '+' + fmt(r.value) : r.type === 'rush' ? 'Golden Rush! x5' : 'Magic Feather! x8', '#ffe28a', 36); ui.update();
 }
+/** Plays an ad with the game paused, covered and muted. */
+async function ad(type) {
+  const was = paused; act.pause(true); $('ad-wait').hidden = false;
+  const seen = await Sdk.showAd(type, () => Audio.setAudio({ ad: true }));
+  Audio.setAudio({ ad: false }); $('ad-wait').hidden = true; act.pause(was); last = performance.now();
+  return seen;
+}
+/** Optional "watch an ad to double it" button, the same size as the normal one. Hidden whenever ads are off. */
+function doubleButton(m, value, close) {
+  if (!Sdk.adsReady()) return;
+  const b = el('button', 'big'); b.append(iconCanvas('video', 26), `Watch ad for +${fmt(value)}`); m.append(b);
+  b.onclick = async () => { const ok = await ad('rewarded'); close(); if (ok) { G.earn(s, value); save(); Audio.play('goal'); scene.burst(0, -100, 24, true); ui.toast('pearl', `+${fmt(value)} pearls`, 'Reward doubled!'); } else ui.toast('pearl', 'No ad right now', 'Please try again later'); };
+}
 function gift() {
   const g = G.openGift(s); if (!g) return; Audio.play('goal'); save();
   ui.modal((m, close) => {
     const d = el('div', 'days'); for (let i = 1; i <= 7; i++) d.append(el('span', i < Math.min(g.streak, 7) ? 'past' : i === Math.min(g.streak, 7) ? 'on' : '', 'Day ' + i));
-    m.append(el('h2', '', 'Daily gift'), iconCanvas('gift', 84), el('div', 'prize', `+${fmt(g.value)} pearls`), d, el('p', '', g.streak < 7 ? 'Come back tomorrow for a bigger one!' : 'Full streak! Biggest gift every day.'));
-    const b = el('button', 'big go', 'Thanks!'); b.onclick = close; m.append(b);
+    m.append(el('h2', '', 'Daily gift'), iconCanvas('gift', 72), el('div', 'prize', `+${fmt(g.value)} pearls`), d, el('p', '', g.streak < 7 ? 'Come back tomorrow for a bigger one!' : 'Full streak! Biggest gift every day.'));
+    const b = el('button', 'big go', 'Thanks!'); b.onclick = today; m.append(b); doubleButton(m, g.value, close);
   });
   ui.update();
 }
+/** Gift first if there is one, then the daily quests. */
+function today() {
+  if (G.giftReady(s)) return gift();
+  ui.modal((m, close) => {
+    const t = new Date(), left = (new Date(t.getFullYear(), t.getMonth(), t.getDate() + 1) - t) / 1000, all = s.quests.ids.every(id => s.quests.done[id]);
+    m.append(el('h2', '', 'Daily quests'), el('p', '', all ? 'All done! See you tomorrow.' : `Finish all three for <b>+${QUEST_STARS} starfish</b>`));
+    for (const id of s.quests.ids) {
+      const q = QUESTS.find(x => x.id === id), have = G.questHave(s, id), done = s.quests.done[id], r = el('div', 'quest' + (done ? ' done' : '')), bar = el('div', 'bar', '<i></i><span></span>');
+      bar.firstChild.style.transform = `scaleX(${have / q.n})`; bar.lastChild.textContent = `${have} / ${q.n}`; r.append(iconCanvas(q.icon, 36), el('span', '', q.text));
+      if (G.questReady(s, id)) { const b = el('button', '', 'Collect'); b.onclick = () => { const v = G.claimQuest(s, id); if (!v) return; Audio.play('goal'); save(); ui.toast(v.stars ? 'star' : 'pearl', `+${fmt(v.value)} pearls`, v.stars ? `and +${v.stars} starfish!` : 'Quest complete'); ui.update(); today(); }; r.append(b); } else r.append(el('b', '', done ? 'Done' : '+' + fmt(G.questReward(s))));
+      r.append(bar); m.append(r);
+    }
+    const ok = el('button', 'big go', 'Keep playing'); ok.onclick = close; m.append(ok, el('p', 'note', `New gift and quests in ${fmtTime(left)}`));
+  });
+}
 function welcomeBack(seconds) {
-  const g = G.offlineGain(s, seconds); if (seconds < 120 || g.value < 1) return; 
+  const g = G.offlineGain(s, seconds); if (seconds < 120 || g.value < 1) return;
   G.earn(s, g.value); save();
-  ui.modal((m, close) => { m.append(el('h2', '', 'Welcome back!'), iconCanvas('moon', 80), el('p', '', `Your crew worked for ${fmtTime(g.time)} and collected`), el('div', 'prize', `+${fmt(g.value)} pearls`)); const b = el('button', 'big go', 'Collect'); b.onclick = () => { Audio.play('goal'); close(); }; m.append(b); });
+  ui.modal((m, close) => { m.append(el('h2', '', player ? `Welcome back, ${player}!` : 'Welcome back!'), iconCanvas('moon', 80), el('p', '', `Your crew worked for ${fmtTime(g.time)} and collected`), el('div', 'prize', `+${fmt(g.value)} pearls`)); const b = el('button', 'big go', 'Collect'); b.onclick = () => { Audio.play('goal'); close(); }; m.append(b); doubleButton(m, g.value, close); });
 }
 function settings() {
   ui.modal((m, close) => {
@@ -90,8 +118,10 @@ function input() {
     if (e.code !== 'Space' || (document.activeElement && document.activeElement.tagName === 'BUTTON')) return;
     e.preventDefault(); if (paused || e.repeat) return; tickle(scene.x0 + (Math.random() - .5) * 120 * scene.k, scene.y0 - 20 * scene.k);
   });
+  // Keep the wheel from scrolling the page around the game.
+  addEventListener('wheel', e => { if (!e.target.closest('#list,#sheet')) e.preventDefault(); }, { passive: false });
   addEventListener('contextmenu', e => e.preventDefault());
-  $('goal').onclick = claim; $('btn-gift').onclick = gift; $('btn-settings').onclick = () => { Audio.play('tab'); settings(); };
+  $('goal').onclick = claim; $('btn-gift').onclick = today; $('btn-settings').onclick = () => { Audio.play('tab'); settings(); };
   $('btn-sound').onclick = () => { const on = !(s.sound || s.music); s.sound = s.music = on; syncSound(); Audio.play('tab'); save(); };
 }
 function resize() {
@@ -121,7 +151,7 @@ function step(dt) {
   }
   view.sea = s.sea; view.hat = s.hat; view.workers = s.workers; view.splash = !!s.buffs.splash;
   scene.update(dt, view); scene.draw(view); ui.frame();
-  if ((uiAcc += dt) > .1) { uiAcc = 0; awards(); ui.update(); $('hint').hidden = s.stats.clicks >= 3 || s.dives > 0; }
+  if ((uiAcc += dt) > .1) { uiAcc = 0; G.rollQuests(s); awards(); ui.update(); $('hint').hidden = s.stats.clicks >= 3 || s.dives > 0; }
   if ((saveAcc += dt) > 10) { saveAcc = 0; save(); }
 }
 /** Wall-clock step: shared by animation frames and the background timer. */
@@ -132,19 +162,25 @@ function pump(now, draw) {
 }
 const loop = now => { requestAnimationFrame(loop); watchSpeed((now - last) / 1000); pump(now, true); };
 
+/** A guest logged in: stop saving so the account's own progress is never overwritten, then load it. */
+function loggedIn() { resetting = true; setTimeout(() => location.reload(), 1200); }
+
 async function boot() {
   const fonts = document.fonts ? Promise.race([Promise.all([document.fonts.load('20px "Lilita One"'), document.fonts.load('16px Fredoka')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0;
   await Promise.all([Sdk.initSdk(), fonts]);
-  s = load(); view.sleepy = s.stats.clicks === 0;
+  player = await Sdk.username();
+  s = load(); G.rollQuests(s); view.sleepy = s.stats.clicks === 0;
   $('app').hidden = false; paintStatic(); scene = new Scene($('scene')); ui = new UI(s, act);
+  Sdk.onLogin(loggedIn);
   Sdk.onMuteSetting(m => { Audio.setAudio({ forced: m }); syncSound(); }); syncSound(); input(); resize();
   new ResizeObserver(resize).observe($('stage'));
   document.addEventListener('visibilitychange', () => { if (document.hidden) { held.clear(); save(); } }); addEventListener('pagehide', save);
   setInterval(() => { if (document.hidden) pump(performance.now(), false); }, 1000);
-  Sdk.loadingStop(); Sdk.gameplay(true); $('loading').classList.add('off');
+  Sdk.loadingStop(); Sdk.gameplay(true); // the first frame is already playable
+  $('loading').classList.add('off');
   welcomeBack((Date.now() - s.t) / 1000); last = performance.now();
   const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
-  if (local) window.__game = { get s() { return s; }, G, scene, ui, step, tickle, view, save, catchFish, setLast: () => { last = performance.now(); } };
+  if (local) window.__game = { get s() { return s; }, G, scene, ui, step, tickle, view, save, loggedIn, catchFish, setLast: () => { last = performance.now(); } };
   if (!(local && new URLSearchParams(location.search).has('capture'))) requestAnimationFrame(loop);
 }
 boot();

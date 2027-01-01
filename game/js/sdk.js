@@ -1,4 +1,5 @@
 // CrazyGames SDK wrapper. The game runs identically when the SDK is missing.
+import { ADS_ENABLED } from './data.js';
 const URL_ = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
 let sdk = null, playing = false;
 const wait = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
@@ -20,6 +21,24 @@ export const loadingStop = () => safe(s => s.game.loadingStop());
 export function gameplay(on) { if (on === playing) return; playing = on; safe(s => on ? s.game.gameplayStart() : s.game.gameplayStop()); }
 export const happytime = () => safe(s => s.game.happytime());
 export function onMuteSetting(cb) { safe(s => { cb(!!s.game.settings.muteAudio); s.game.addSettingsChangeListener(v => cb(!!v.muteAudio)); }); }
+
+/** The CrazyGames name of a logged-in player, or '' for guests. */
+export async function username() {
+  try { const u = sdk && sdk.user.isUserAccountAvailable && await wait(sdk.user.getUser(), 2000); return u && /^[\w.]{1,30}$/.test(u.username) ? u.username : ''; } catch { return ''; }
+}
+/** Runs when a guest logs in while playing. */
+export const onLogin = cb => safe(s => s.user.addAuthListener(cb));
+
+let adsOff = false;
+export const adsReady = () => !!sdk && !adsOff && (ADS_ENABLED || (sdk.environment === 'local' && new URLSearchParams(location.search).has('ads')));
+/** Shows an ad. Resolves true only when it was watched to the end. */
+export function showAd(type, onStart) {
+  return new Promise(ok => {
+    if (!adsReady()) return ok(false);
+    let begun = false; const guard = setTimeout(() => { if (!begun) ok(false); }, 15000), end = v => { clearTimeout(guard); ok(v); };
+    try { sdk.ad.requestAd(type, { adStarted: () => { begun = true; onStart(); }, adFinished: () => end(true), adError: e => { if (e && e.code === 'adsDisabled') adsOff = true; end(false); } }); } catch { end(false); }
+  });
+}
 
 const KEY = 'whaley-rich-save';
 const local = { get() { try { return localStorage.getItem(KEY); } catch { return null; } }, set(v) { try { localStorage.setItem(KEY, v); return true; } catch { return false; } }, del() { try { localStorage.removeItem(KEY); } catch { /* storage blocked */ } } };

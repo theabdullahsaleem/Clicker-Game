@@ -48,9 +48,26 @@ Locally: run `npm start`, then open http://localhost:8080 (needs Node.js 22 or n
 
 **Category and tags:** Clicker. Idle, Animal, Incremental, Casual, Mouse
 
-## Ads
+## Ads (only after the Full Launch invitation)
 
-There are none. Basic Launch does not allow them. If the game is picked for Full Launch, ads have to be added through the CrazyGames SDK (`game/js/sdk.js` is the place).
+Ads are built in but switched off, because Basic Launch does not allow them. When CrazyGames invites the game to Full Launch, set `ADS_ENABLED = true` in `game/js/data.js`, delete the "ads stay off" test, run `npm run build` and upload the new zip. To try them locally open http://localhost:8080/?ads
+
+- Rewarded: optional "double it" button on the daily gift and on offline earnings
+- Midgame: after a Deep Dive, never in the first five minutes
+
+## CrazyGames checklist
+
+| Rule | Status |
+| --- | --- |
+| Download under 20 MB (mobile home page), relative paths | Yes, checked by `npm run build` |
+| Playable at once, GameplayStart sent | Yes |
+| Readable at every listed frame size | Yes, tested |
+| No fullscreen button, outside links, cross-promotion or login | Yes |
+| Same speed on every refresh rate | Yes, tested |
+| Saves with the Data module, safe when a guest logs in | Yes, tested |
+| Obeys the site mute setting | Yes |
+| Phone notch spacing, touch, audio resume | Built in; check on a real phone |
+| Safari | Not tested |
 
 ## Credits
 

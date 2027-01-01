@@ -29,7 +29,9 @@ test('holding keeps tickling, offline income, gift, dive and erase', async () =>
   const p = await open({ width: 1077, height: 606 });
   await p.cmd('Input.dispatchMouseEvent', { type: 'mousePressed', x: 300, y: 300, button: 'left', clickCount: 1 }); await p.until('__game.s.stats.clicks>=4'); await p.cmd('Input.dispatchMouseEvent', { type: 'mouseReleased', x: 300, y: 300, button: 'left', clickCount: 1 });
   const n = await p.js('__game.s.stats.clicks'); await sleep(500); assert.equal(await p.js('__game.s.stats.clicks'), n);
-  await p.js(`__game.s.stats.clicks=40;__game.ui.update();document.getElementById('btn-gift').click()`); assert.match(await p.js(`document.getElementById('sheet').textContent`), /Daily gift/); await p.js(`document.querySelector('#sheet .big').click()`);
+  await p.js(`__game.s.stats.clicks=40;__game.ui.update();document.getElementById('btn-gift').click()`); assert.match(await p.js(`document.getElementById('sheet').textContent`), /Daily gift/); assert.equal(await p.js(`/Watch ad/.test(document.getElementById('sheet').textContent)`), false, 'no ad buttons while ads are off');
+  await p.js(`document.querySelector('#sheet .big').click()`); assert.match(await p.js(`document.getElementById('sheet').textContent`), /Daily quests/);
+  await p.js(`for(const k of ['clicks','splashes','fish','hired','upgrades'])__game.s.stats[k]+=1000;document.querySelector('#sheet .go').click();document.getElementById('btn-gift').click();for(let i=0;i<3;i++)document.querySelector('.quest button').click()`); assert.equal(await p.js('__game.s.stars'), 2); await p.js(`document.querySelector('#sheet .go').click()`);
   await p.js(`__game.s.run=1e10;__game.ui.open('dive');document.querySelector('.divebox .big').click()`); assert.match(await p.js(`document.getElementById('sheet').textContent`), /Peach Sunset/); await p.js(`document.querySelector('#sheet .go').click()`); await p.until('__game.s.dives===1'); assert.equal(await p.js('__game.s.sea'), 'sunset');
   // Pretend the last visit was an hour ago.
   await p.js(`__game.s.workers.crab=20;__game.save();(()=>{const k='whaley-rich-save',o=JSON.parse(localStorage[k]);o.t-=36e5;localStorage[k]=JSON.stringify(o);Storage.prototype.setItem=()=>{};})();delete window.__game`);
@@ -56,4 +58,24 @@ test('layout: readable text and nothing cut off at every CrazyGames size', async
   };
   const p = await open({ width: 907, height: 510 }, '&capture'); for (const size of SIZES) await check(p, size);
   assert.deepEqual(p.errors, []); await p.close();
+});
+test('with the real SDK in local mode: saving and ads when switched on', async t => {
+  const p = await b.page({ width: 907, height: 510 }), root = url.replace('?nosdk', ''); await p.goto(root + '?ads'); await p.until('!!window.__game', 20000);
+  if (!await p.js('!!(window.CrazyGames&&CrazyGames.SDK.environment==="local")')) { await p.close(); return t.skip('the CrazyGames SDK could not be downloaded'); }
+  // Record what the game does with each ad outcome.
+  await p.js(`CrazyGames.SDK.ad.requestAd=(type,cb)=>{window.__ad=type;window.__cb=cb};__game.s.workers={gull:20};__game.s.stats.clicks=50;document.getElementById('btn-gift').click()`);
+  const before = await p.js('__game.s.pearls'); await p.js(`[...document.querySelectorAll('#sheet .big')].at(-1).click()`); assert.equal(await p.js('__ad'), 'rewarded'); assert.equal(await p.js(`document.getElementById('ad-wait').hidden`), false);
+  await p.js('__cb.adStarted()'); await sleep(300); assert.equal(await p.js('__game.s.pearls'), before, 'paused during the ad'); await p.js('__cb.adFinished()'); await p.until(`document.getElementById('ad-wait').hidden`); assert.ok(await p.js('__game.s.pearls') > before * 1.5, 'reward paid');
+  await p.js(`__game.s.gift.day='';document.getElementById('btn-gift').click()`); const mid = await p.js('__game.s.pearls'); await p.js(`[...document.querySelectorAll('#sheet .big')].at(-1).click();__cb.adError({code:'adsDisabled'})`); await p.until(`document.getElementById('modal').hidden`); assert.ok(await p.js('__game.s.pearls') < mid * 1.5, 'no reward on error');
+  await p.js(`__game.s.gift.day='';document.getElementById('btn-gift').click()`); assert.equal(await p.js(`/Watch ad/.test(document.getElementById('sheet').textContent)`), false, 'button disappears when ads are disabled');
+  await p.js(`__game.save()`); assert.ok(await p.js(`!!CrazyGames.SDK.data.getItem('whaley-rich-save')&&!localStorage['whaley-rich-save']`), 'saved through the data module only'); await p.close();
+});
+test('a guest logging in never overwrites the account save', async t => {
+  const p = await b.page({ width: 907, height: 510 });
+  await p.goto(url.replace('?nosdk', '')); await p.until('!!window.__game', 20000);
+  if (!await p.js('!!(window.CrazyGames&&CrazyGames.SDK.environment==="local")')) { await p.close(); return t.skip('the CrazyGames SDK could not be downloaded'); }
+  assert.equal(await p.js('typeof CrazyGames.SDK.user.addAuthListener'), 'function');
+  await p.js(`window.__old=1;CrazyGames.SDK.data.setItem('whaley-rich-save',JSON.stringify({...__game.s,dives:3,t:Date.now()}));__game.loggedIn();__game.s.stats.clicks=7;__game.save()`);
+  assert.equal(await p.js(`JSON.parse(CrazyGames.SDK.data.getItem('whaley-rich-save')).dives`), 3);
+  await p.until('window.__game&&!window.__old', 20000); assert.equal(await p.js('__game.s.dives'), 3, 'account progress is loaded after the refresh'); await p.close();
 });

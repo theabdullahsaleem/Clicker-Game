@@ -29,7 +29,7 @@ function play(minutes, cps, log) {
       }
       if (best && E.buyWorker(s, best)) { note(best, `first ${best}  (${fmt(E.pps(s))}/s)`); bought = true; worst = Math.max(worst, gap); gap = 0; }
     }
-    const gain = E.starsFor(s.run);
+    const gain = E.starsFor(s.run); if (gain) note('ready', 'first Deep Dive available');
     if (gain >= Math.max(10, s.starsTotal * 0.8) && t - runStart > 600) {
       E.dive(s); note('d' + s.dives, `DIVE ${s.dives}: +${gain} starfish (total ${s.starsTotal}) after ${fmtTime(t - runStart)}`); runStart = t;
       let b = true; while (b) { b = false; for (const pk of [...PERKS].sort((a, z) => E.perkCost(s, a.id) - E.perkCost(s, z.id))) if (E.buyPerk(s, pk.id)) { b = true; break; } }

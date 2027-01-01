@@ -1,6 +1,6 @@
 // Pure game rules: no DOM, no audio. Runs in the browser and in Node tests.
 import {
-  WORKERS, UPGRADES, PERKS, GOALS, AWARDS, SEAS, HATS, MILESTONES, COST_GROWTH,
+  WORKERS, UPGRADES, PERKS, GOALS, AWARDS, SEAS, HATS, QUESTS, QUEST_STARS, MILESTONES, COST_GROWTH,
   STAR_BONUS, STAR_BASE, STAR_POW, AWARD_BONUS,
 } from './data.js';
 
@@ -17,9 +17,10 @@ export function newState() {
     stars: 0, starsTotal: 0, dives: 0, goal: 0,
     meter: 0, buffs: {}, fishIn: 45,
     gift: { day: '', streak: 0 },
+    quests: { day: '', ids: [], base: {}, done: {} },
     sea: 'tropic', hat: 'none',
     sound: true, music: true,
-    stats: { clicks: 0, splashes: 0, fish: 0, upgrades: 0, perks: 0, gifts: 0, time: 0, best: 0 },
+    stats: { clicks: 0, splashes: 0, fish: 0, upgrades: 0, hired: 0, perks: 0, gifts: 0, time: 0, best: 0 },
   };
 }
 
@@ -41,6 +42,8 @@ export function parseSave(text) {
   for (const k in s.stats) s.stats[k] = num(obj(raw.stats)[k]);
   const g = obj(raw.gift);
   s.gift = { day: typeof g.day === 'string' ? g.day : '', streak: num(g.streak) };
+  const q = obj(raw.quests), ids = Array.isArray(q.ids) ? q.ids.filter(id => QUESTS.some(x => x.id === id)) : [];
+  if (typeof q.day === 'string' && ids.length === 3) { s.quests = { day: q.day, ids, base: {}, done: {} }; for (const id of ids) { s.quests.base[id] = num(obj(q.base)[id]); if (obj(q.done)[id]) s.quests.done[id] = 1; } }
   if (SEAS.some(x => x.id === raw.sea && s.dives >= x.dives)) s.sea = raw.sea;
   if (HATS.some(x => x.id === raw.hat && awardCount(s) >= x.need)) s.hat = raw.hat;
   s.sound = raw.sound !== false; s.music = raw.music !== false;
@@ -102,7 +105,7 @@ export function earn(s, v) {
 export function buyWorker(s, id, n = 1) {
   const c = workerCost(s, id, n);
   if (n < 1 || s.pearls < c) return false;
-  s.pearls -= c; s.workers[id] = (s.workers[id] || 0) + n;
+  s.pearls -= c; s.workers[id] = (s.workers[id] || 0) + n; s.stats.hired += n;
   return true;
 }
 export function upgradeVisible(s, u) {
@@ -220,4 +223,24 @@ export function openGift(s, now = new Date()) {
   s.gift = { day: dayKey(now), streak: g.streak }; s.stats.gifts++;
   earn(s, g.value);
   return g;
+}
+
+/** Start a new set of daily quests when the date changes. */
+export function rollQuests(s, now = new Date()) {
+  const day = dayKey(now); if (s.quests.day === day) return false;
+  const seed = now.getFullYear() * 372 + now.getMonth() * 31 + now.getDate(), skip = seed % QUESTS.length, skip2 = (skip + 1 + seed % (QUESTS.length - 1)) % QUESTS.length;
+  const pick = QUESTS.filter((_, i) => i !== skip && i !== skip2);
+  s.quests = { day, ids: pick.map(q => q.id), base: Object.fromEntries(pick.map(q => [q.id, s.stats[q.key]])), done: {} };
+  return true;
+}
+const QUEST = byId(QUESTS);
+export const questHave = (s, id) => Math.min(QUEST[id].n, Math.max(0, s.stats[QUEST[id].key] - s.quests.base[id]));
+export const questReady = (s, id) => !s.quests.done[id] && questHave(s, id) >= QUEST[id].n;
+export const questReward = s => Math.max(150, basePps(s) * 120);
+/** Collect one quest. Finishing all three also gives starfish. */
+export function claimQuest(s, id) {
+  if (!s.quests.ids.includes(id) || !questReady(s, id)) return null;
+  const value = questReward(s); earn(s, value); s.quests.done[id] = 1;
+  const all = s.quests.ids.every(x => s.quests.done[x]), stars = all ? QUEST_STARS : 0; s.stars += stars; s.starsTotal += stars;
+  return { value, stars };
 }
