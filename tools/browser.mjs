@@ -19,6 +19,6 @@ export async function launch() {
       const js = async x => { const r = await cmd('Runtime.evaluate', { expression: x, awaitPromise: true, returnByValue: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
       return { cmd, js, errors, async until(x, ms = 15000) { const t = Date.now(); while (!(await js(x).catch(() => 0))) { if (Date.now() - t > ms) throw new Error('timeout waiting for ' + x); await new Promise(r => setTimeout(r, 50)); } }, goto: url => cmd('Page.navigate', { url }), shot: async (o = {}) => Buffer.from((await cmd('Page.captureScreenshot', { format: 'png', ...o })).data, 'base64'), close: () => send('Target.closeTarget', { targetId }) };
     },
-    async close() { const gone = new Promise(r => proc.once('exit', r)); sock.close(); proc.kill(); await Promise.race([gone, new Promise(r => setTimeout(r, 2000))]); try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* temp folder, the OS will clean it */ } },
+    async close() { const gone = new Promise(r => proc.once('exit', r)); send('Browser.close').catch(() => {}); const late = setTimeout(() => proc.kill(), 4000); await Promise.race([gone, new Promise(r => setTimeout(r, 5000))]); clearTimeout(late); sock.close(); proc.stderr.destroy(); proc.unref(); try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* temp folder, the OS will clean it */ } },
   };
 }

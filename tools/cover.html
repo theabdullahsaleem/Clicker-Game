@@ -1,37 +1,41 @@
 <!DOCTYPE html><meta charset="utf-8"><title>Cover art</title>
-<style>@font-face{font-family:'Lilita One';src:url(../game/fonts/lilita-one.woff2)}body{margin:0;background:#333}</style><canvas id="c"></canvas>
+<style>@font-face{font-family:'Whaley Cut';src:url(../game/fonts/whaley-cut.woff2)}body{margin:0;background:#333}</style><canvas id="c"></canvas>
 <script type="module">
-import { whale, WORKER_ART, HOUSES, HOLE, pirate, backY, pearl, goldfish, star, E, S, at, INK } from '../game/js/art.js';
+import { whale, WORKER_ART, HOUSES, HOLE, pirate, backY, pearl, goldfish, star, E, S, at, INK, PAPER } from '../game/js/art.js';
 const LAY = {
-  landscape: { w: 1920, h: 1080, k: 2.2, x: 1010, y: 826, title: [['WHALEY RICH', 960, 262, 268]], pearls: 30 },
-  portrait:  { w: 800, h: 1200, k: 1.24, x: 438, y: 905, title: [['WHALEY', 400, 222, 178], ['RICH', 400, 432, 252]], pearls: 24 },
-  square:    { w: 800, h: 800, k: 1.22, x: 436, y: 630, title: [['WHALEY', 400, 148, 168], ['RICH', 400, 296, 186]], pearls: 20 },
+  landscape: { w: 1920, h: 1080, k: 2.2, x: 1010, y: 826, title: [['WHALEY RICH', 960, 262, 268]], clouds: [[.1, .42, .95, 0], [.93, .4, 1.1, 1]], pearls: 30 },
+  portrait:  { w: 800, h: 1200, k: 1.24, x: 438, y: 905, title: [['WHALEY', 400, 222, 178], ['RICH', 400, 432, 252]], clouds: [[.1, .45, .9, 0], [.9, .5, 1, 1]], pearls: 24 },
+  square:    { w: 800, h: 800, k: 1.22, x: 436, y: 630, title: [['WHALEY', 400, 148, 168], ['RICH', 400, 296, 186]], clouds: [[.07, .46, .8, 0], [.93, .47, .8, 1]], pearls: 20 },
 };
 window.render = async name => {
-  await document.fonts.load('100px "Lilita One"');
+  await document.fonts.load('100px "Whaley Cut"');
   const L = LAY[name], cv = document.getElementById('c'), c = cv.getContext('2d'), { w, h, k, x, y } = L; cv.width = w; cv.height = h;
   const rnd = i => { const v = Math.sin(i * 91.7) * 43758.5; return v - Math.floor(v); }, hz = y + 5 * k;
-  let g = c.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, '#1f9bff'); g.addColorStop(1, '#b9f1ff'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-  c.save(); c.translate(x, y - 60 * k); g = c.createRadialGradient(0, 0, 0, 0, 0, w); g.addColorStop(0, 'rgba(255,255,255,.75)'); g.addColorStop(1, 'rgba(255,255,255,.05)'); c.fillStyle = g; for (let i = 0; i < 18; i++) { c.rotate(Math.PI / 9); c.beginPath(); c.moveTo(0, 0); c.lineTo(-w * .12, -w * 1.3); c.lineTo(w * .12, -w * 1.3); c.fill(); } c.restore();
-  for (const [u, v, s] of [[.08, .5, 1], [.95, .42, 1.15], [.9, .58, .7]]) at(c, w * u, h * v, 0, s * k * 1.1, s * k * 1.1, () => { E(c, 0, 0, 62, 19, '#fff', 0); E(c, -20, -14, 28, 22, '#fff', 0); E(c, 18, -19, 32, 27, '#fff', 0); });
-  const sea = (yy, a, top, bot, amp) => { c.beginPath(); for (let i = 0; i <= w + 6; i += 6) c.lineTo(i, yy + Math.sin(i / (58 * k) + a) * amp * k); c.lineTo(w, h); c.lineTo(0, h); const q = c.createLinearGradient(0, yy, 0, h); q.addColorStop(0, top); q.addColorStop(1, bot); c.fillStyle = q; c.fill(); };
-  sea(hz, 1, '#27b6ec', '#0f6fc2', 4);
+  c.fillStyle = '#bcdcd3'; c.fillRect(0, 0, w, h);
+  c.fillStyle = '#dce8cf'; c.beginPath(); c.moveTo(0, hz); for (let i = 0; i <= w + 20; i += 20) c.lineTo(i, hz - (96 + Math.sin(i / (70 * k)) * 12 + Math.sin(i / (27 * k)) * 5) * k); c.lineTo(w, hz); c.fill();
+  at(c, w * .04, hz + 4, 0, 1.3 * k, 1.3 * k, () => S(c, 'M-104 0C-86 -18 -66 -16 -50 -30C-34 -52 0 -60 24 -40C44 -24 70 -26 102 0', '#8fb9a0', 3)); at(c, w * .97, hz + 4, 0, 1.2 * k, 1.2 * k, () => S(c, 'M-88 0C-70 -14 -52 -18 -34 -34C-18 -50 8 -48 20 -30C34 -20 62 -18 84 0', '#8fb9a0', 3));
+  for (const [u, v, s, f] of L.clouds) at(c, w * u, h * v, 0, s * k, s * k, () => S(c, f ? 'M-60 14C-74 8 -66 -12 -48 -8C-44 -30 -14 -32 -6 -16C6 -34 36 -28 36 -8C56 -14 70 6 56 14Z' : 'M-66 14C-72 -2 -54 -10 -42 -4C-38 -36 4 -42 12 -16C24 -28 46 -20 44 -4C60 -8 68 8 62 14Z', PAPER, 3));
+  const sea = (yy, a, amp, fill, ink, lw) => { c.beginPath(); for (let i = 0; i <= w + 6; i += 6) c.lineTo(i, yy + Math.sin(i / (58 * k) + a) * amp * k + Math.sin(i / (23 * k) - a) * amp * .4 * k); if (ink) { c.lineWidth = lw * k; c.strokeStyle = ink; c.lineJoin = 'round'; c.stroke(); } else { c.lineTo(w, h); c.lineTo(0, h); c.fillStyle = fill; c.fill(); } };
+  sea(hz, 1, 3, '#4b98a0'); sea(hz, 1, 3, null, INK, 2.8);
   const W = (id, px, s, dy = 0) => at(c, px, backY(px) + 6 + dy, 0, s, s, () => WORKER_ART[id](c, .25));
   c.save(); c.translate(x, y); c.scale(k, k); c.rotate(-.03);
   whale(c, { t: .42, squash: 0, happy: .75, mood: 'calm', sea: 'tropic', hat: 'crown' }, () => { const H = (i, px, z) => at(c, px, backY(px) + 8, 0, z, z, () => HOUSES[i](c)); W('lighthouse', -108, .98); W('mill', -18, 1.06); W('palm', -66, .86, 3); H(1, 22, 1.05); H(0, -44, 1.05); W('palm', 74, .74, 3); W('crab', -84, .78, 14); W('crab', 2, .78, 13); W('crab', 54, .74, 15); });
-  for (let i = 0; i < L.pearls; i++) { const q = (i + .5) / L.pearls, side = i % 2 ? 1 : -1, sp = (.25 + .75 * rnd(i + 20)) * side, px = HOLE[0] + sp * q * (side > 0 ? 125 : 72), py = HOLE[1] - 10 - Math.sin(Math.min(1, q * 1.15) * Math.PI * .7) * (62 + rnd(i + 50) * 34); if (i % 4 === 3) E(c, px, py, 4.5, 6.5, '#dff8ff', 1.5); else pearl(c, px, py, 6 + rnd(i + 9) * 6, i % 3 === 0); }
+  // A fountain of pearls, none on top of another.
+  const put = []; for (let i = 0; i < 900 && put.length < L.pearls; i++) { const u = rnd(i + 20) * 2 - 1, q = .06 + .94 * rnd(i + 400), r = 5.5 + rnd(i + 9) * 5.5, px = HOLE[0] + u * q * (u > 0 ? 120 : 66), py = HOLE[1] - 12 - (1 - (1 - q) ** 2) * 92 + Math.abs(u) ** 3 * q * 46; if (py < -222 || (px > 166 && py > -168) || (px < 112 && py > -196) || put.some(o => Math.hypot(o[0] - px, o[1] - py) < o[2] + r + 2)) continue; put.push([px, py, r]); pearl(c, px, py, r, put.length % 3 === 0); }
   c.restore();
-  c.globalAlpha = .6; sea(y + 64 * k, 2.4, '#35c0f2', '#0b5db0', 7); c.globalAlpha = 1;
-  c.beginPath(); for (let i = 0; i <= w + 6; i += 6) c.lineTo(i, y + 64 * k + Math.sin(i / (58 * k) + 2.4) * 7 * k); c.lineWidth = 4 * k; c.strokeStyle = '#fff'; c.stroke();
+  c.globalAlpha = .72; sea(y + 64 * k, 2.4, 7, '#3a8390'); c.globalAlpha = 1; sea(y + 64 * k, 2.4, 7, null, INK, 3.2); sea(y + 74 * k, 2.4, 7, null, PAPER, 3.6);
+  c.strokeStyle = PAPER; c.lineCap = 'round'; c.globalAlpha = .6; for (let i = 0; i < 16; i++) { const px = rnd(i + 3) * w, py = y + 92 * k + rnd(i + 30) * (h - y - 96 * k), q = (10 + rnd(i) * 9) * k; c.lineWidth = 2.4 * k; c.beginPath(); c.moveTo(px - q, py); c.quadraticCurveTo(px - q / 2, py - 6 * k, px, py); c.quadraticCurveTo(px + q / 2, py + 6 * k, px + q, py); c.stroke(); } c.globalAlpha = 1;
   const side = name === 'landscape'; if (side) { at(c, 190, 985, -.05, 2.5, 2.5, () => WORKER_ART.penguin(c, .4)); at(c, 1740, 955, .04, 2.3, 2.3, () => WORKER_ART.tug(c, .4)); } else { at(c, 120, h - 62, -.05, 1.5, 1.5, () => WORKER_ART.penguin(c, .4)); at(c, w - 130, h - 58, .04, 1.45, 1.45, () => WORKER_ART.tug(c, .4)); }
   c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.lineJoin = 'round';
+  // Title: letters cut from paper, each pasted down a little crooked.
+  const inks = ['#dd5f45', '#efb73e', PAPER, '#dd5f45', '#efb73e', PAPER];
   for (const [text, tx, ty, size] of L.title) {
-    c.font = `${size}px "Lilita One"`; const gap = size * .012, ws = [...text].map(ch => c.measureText(ch).width + gap), total = ws.reduce((a, b) => a + b, 0);
-    for (const pass of [0, 1, 2]) { let cx = tx - total / 2; [...text].forEach((ch, i) => { const mid = cx + ws[i] / 2, u = (mid - tx) / (total / 2); cx += ws[i]; c.save(); c.translate(mid, ty + u * u * size * .1); c.rotate(u * .05);
-      if (pass === 0) { c.strokeStyle = INK; c.lineWidth = size * .2; c.strokeText(ch, 0, size * .05); c.strokeText(ch, 0, 0); }
-      else if (pass === 1) { c.strokeStyle = '#fff'; c.lineWidth = size * .075; c.strokeText(ch, 0, 0); }
-      else { const t = c.createLinearGradient(0, -size * .75, 0, 0); t.addColorStop(0, '#fff27a'); t.addColorStop(.5, '#ffc928'); t.addColorStop(1, '#ff8a1f'); c.fillStyle = t; c.fillText(ch, 0, 0); } c.restore(); }); }
+    c.font = `${size}px "Whaley Cut"`; const gap = size * .035, ws = [...text].map(ch => c.measureText(ch).width + gap), total = ws.reduce((a, b) => a + b, 0); let cx = tx - total / 2;
+    [...text].forEach((ch, i) => { const mid = cx + ws[i] / 2; cx += ws[i]; c.save(); c.translate(mid, ty + (rnd(i + size) - .5) * size * .1); c.rotate((rnd(i * 3 + size) - .5) * .13);
+      c.strokeStyle = c.fillStyle = INK; c.lineWidth = size * .11; c.strokeText(ch, 0, 0); c.fillText(ch, size * .025, size * .035); c.strokeText(ch, size * .02, size * .035); c.fillStyle = inks[(i + (text === 'RICH' ? 1 : 0)) % 3]; c.fillText(ch, 0, 0); c.restore(); });
   }
+  // paper grain
+  for (let i = 0; i < w * h / 90; i++) { c.fillStyle = i % 2 ? `rgba(60,45,20,${rnd(i) * .12})` : `rgba(255,250,235,${rnd(i) * .18})`; c.fillRect(rnd(i + .3) * w, rnd(i + .7) * h, 2, 1.5); }
   return true;
 };
 // Encodes frames one at a time, so memory use stays small.

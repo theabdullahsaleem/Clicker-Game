@@ -80,4 +80,4 @@ Ads are built in but switched off, because Basic Launch does not allow them. Whe
 
 ## Credits
 
-Art, sound and code were made for this game. Fonts: Lilita One and Fredoka, both under the SIL Open Font License (see `game/fonts/`).
+Art, sound and code were made for this game. Fonts: Whaley Cut and Whaley Hand, modified from Lilita One and Fredoka with `tools/fonts.py`, under the SIL Open Font License (see `game/fonts/`).

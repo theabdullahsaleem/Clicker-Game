@@ -3,7 +3,7 @@ import test, { before, after } from 'node:test'; import assert from 'node:assert
 import { launch } from '../tools/browser.mjs'; import { serve } from '../tools/serve.mjs';
 let b, srv, url; const sleep = ms => new Promise(r => setTimeout(r, ms));
 before(async () => { [srv, b] = await Promise.all([serve(), launch()]); url = `http://localhost:${srv.address().port}/?nosdk`; });
-after(async () => { await b?.close(); srv?.close(); });
+after(async () => { await b?.close(); srv?.closeAllConnections(); srv?.close(); });
 const open = async (o, q = '') => { const p = await b.page(o); await p.goto(url + q); await p.until('!!window.__game'); return p; };
 const mouse = async (p, x, y) => { for (const type of ['mousePressed', 'mouseReleased']) await p.cmd('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 }); };
 const centre = (p, sel) => p.js(`(()=>{const r=document.querySelector('${sel}').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`);
