@@ -49,7 +49,7 @@ export class Scene {
     this.w = w; this.h = h; this.dpr = dpr;
     this.cv.width = Math.round(w * dpr); this.cv.height = Math.round(h * dpr);
     const free = h - this.pad.top - this.pad.bottom;
-    this.k = min(w / 680, free / 400, 1.7); this.cache.clear();
+    this.k = min(w / 655, free / 400, 1.7); this.cache.clear();
     this.x0 = w / 2 + 40 * this.k; this.y0 = this.pad.top + free * .5 + 62 * this.k;
   }
   toWorld(x, y) { return [(x - this.x0) / this.k, (y - this.y0) / this.k]; }
@@ -121,7 +121,7 @@ export class Scene {
     c.fillStyle = P.sky; c.fillRect(0, 0, w, hz + 2); c.fillStyle = P.band; c.beginPath(); c.moveTo(0, hz); for (let x = 0; x <= w + 30; x += 30) c.lineTo(x, hz - (74 + sin(x / (88 * k)) * 9 + sin(x / (31 * k)) * 4) * k); c.lineTo(w + 30, hz); c.fill();
     if (night) for (let i = 0; i < 34; i++) { if (pseudo(i + take * 7) < .12) continue; const x = pseudo(i + 3) * w, y = pseudo(i + 5) * hz * .8, q = (1.6 + pseudo(i + 9) * 2.6) * max(.8, k); c.strokeStyle = '#f5e3b0'; c.lineWidth = 1.5 * max(.8, k); c.beginPath(); c.moveTo(x - q, y); c.lineTo(x + q, y); c.moveTo(x, y - q); c.lineTo(x, y + q); c.stroke(); }
     // sun with a few pen rays, or the moon
-    c.save(); c.translate(w * .17, this.pad.top + 50 * k); c.scale(k, k);
+    c.save(); c.translate(w * (w < 520 && innerHeight > innerWidth ? .8 : .17), this.pad.top + 50 * k); c.scale(k, k);
     this.part(c, 'sun', [-72, -72, 144, 144], g => { E(g, 0, 0, 34, 33, P.sun, 3.4); if (night) { E(g, -10, -8, 6, 5, null, 2.4); E(g, 9, 9, 8, 7, null, 2.4); } else for (let i = 0; i < 12; i++) { const a = i * PI / 6 + take * .05, q = i % 2 ? 54 : 61; S(g, `M${(cos(a) * 44).toFixed(1)} ${(sin(a) * 44).toFixed(1)}L${(cos(a) * q).toFixed(1)} ${(sin(a) * q).toFixed(1)}`, null, 3.2); } }); c.restore();
     // distant islands
     c.save(); c.translate(0, hz); c.scale(k, k); for (const [u, s, v] of [[.04, 1.1, 0], [.6, .7, 1], [.93, 1.3, 0]]) at(c, w * u / k, 3, 0, s, s, () => this.part(c, 'isle' + v, [-112, -62, 224, 66], g => S(g, v ? 'M-88 0C-70 -14 -52 -18 -34 -34C-18 -50 8 -48 20 -30C34 -20 62 -18 84 0' : 'M-104 0C-86 -18 -66 -16 -50 -30C-34 -52 0 -60 24 -40C44 -24 70 -26 102 0', P.hill, 3))); c.restore();
@@ -136,7 +136,7 @@ export class Scene {
     const pop = id => 1 + sin((this.pops[id] || 0) * PI) * .3;
     const many = (id, cap, step) => { const v = n[id] || 0; return v ? min(cap, 1 + floor((v - 1) / step)) : 0; };
     // sky workers
-    for (let i = many('castle', 1, 10) - 1; i >= 0; i--) at(c, i ? RR - 62 : L + 138, top + 96 + i * 66 + sin(t * .7 + i * 2) * 7, 0, .95 * pop('castle'), .95 * pop('castle'), () => this.worker(c, 'castle', t + i));
+    for (let i = many('castle', 1, 10) - 1; i >= 0; i--) at(c, L + max(138, 112 / k), top + 96 + i * 66 + sin(t * .7 + i * 2) * 7, 0, .95 * pop('castle'), .95 * pop('castle'), () => this.worker(c, 'castle', t + i));
     for (let i = many('balloon', 2, 8) - 1; i >= 0; i--) { const span = RR - L + 160, bx = L - 80 + ((i * span / 2 + 250 + t * 9) % span); at(c, bx, top + 62 + i * 40 + sin(t * .9 + i * 2) * 9, 0, .85 * pop('balloon'), .85 * pop('balloon'), () => this.worker(c, 'balloon', t + i)); }
 
     const kit = (key, box, draw) => this.part(c, key, box, draw);

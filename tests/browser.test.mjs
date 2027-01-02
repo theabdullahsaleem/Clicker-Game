@@ -23,7 +23,10 @@ test('first minute: tickle, earn, hire, claim, save and reload', async () => {
 test('touch play in portrait', async () => {
   const p = await open({ width: 390, height: 760, dpr: 2, mobile: true });
   for (let i = 0; i < 5; i++) { await p.cmd('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 190, y: 220 }] }); await p.cmd('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] }); }
-  assert.equal(await p.js('__game.s.stats.clicks'), 5); assert.deepEqual(p.errors, []); await p.close();
+  assert.equal(await p.js('__game.s.stats.clicks'), 5);
+  // Hide gives the whale the whole screen, and any tab brings the list back.
+  const h = () => p.js(`document.getElementById('stage').clientHeight`), open0 = await h(); await p.js(`document.getElementById('fold').click()`); await p.until(`document.getElementById('stage').clientHeight>${open0 + 200}&&__game.scene.h===document.getElementById('stage').clientHeight`);
+  await p.js(`document.querySelectorAll('.tab')[1].click()`); await p.until(`document.getElementById('stage').clientHeight===${open0}`); assert.equal(await p.js('__game.ui.tab'), 'up'); assert.deepEqual(p.errors, []); await p.close();
 });
 test('holding keeps tickling, offline income, gift, dive and erase', async () => {
   const p = await open({ width: 1077, height: 606 });

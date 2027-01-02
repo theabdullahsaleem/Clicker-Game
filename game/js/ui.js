@@ -23,9 +23,12 @@ export class UI {
   buildTabs() {
     for (const [id, name, ic] of TABS) {
       const b = el('button', 'tab'); b.setAttribute('role', 'tab'); b.append(iconCanvas(ic, 30), name); const dot = el('span', 'dot'); dot.hidden = true; b.append(dot);
-      b.onclick = () => { this.act.sound('tab'); this.open(id); }; $('tabs').append(b); this.tabs[id] = { b, dot };
+      b.onclick = () => { this.act.sound('tab'); if (this.folded) this.fold(false); this.open(id); }; $('tabs').append(b); this.tabs[id] = { b, dot };
     }
+    // On phones the list can be folded away to give the whale the whole screen.
+    const f = this.foldBtn = el('button', 'tab'); f.id = 'fold'; f.onclick = () => { this.act.sound('tab'); this.fold(!this.folded); }; $('tabs').append(f); this.fold(false);
   }
+  fold(on) { this.folded = on; $('app').classList.toggle('folded', on); this.foldBtn.textContent = ''; this.foldBtn.append(iconCanvas(on ? 'showList' : 'hideList', 30), on ? 'Show' : 'Hide'); }
   open(id) {
     const same = this.tab === id, y = $('list').scrollTop; this.tab = id; this.refs = {};
     for (const k in this.tabs) this.tabs[k].b.setAttribute('aria-selected', k === id);

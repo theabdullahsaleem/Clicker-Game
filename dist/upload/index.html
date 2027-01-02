@@ -6,8 +6,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="description" content="Tickle a giant whale, collect pearls and build a tiny town on its back.">
 <link rel="icon" href="data:,">
-<link rel="preload" href="lilita-one.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fredoka.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="whaley-cut.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="whaley-hand.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -30,7 +30,7 @@
     </div>
     <div id="hint" hidden><div class="bubble">Tickle me!</div><canvas data-icon="hand" data-size="74"></canvas></div>
     <div id="bottom">
-      <div id="meter"><div id="meter-fill"></div><span id="meter-text">Giggle meter</span></div>
+      <div id="meter-row"><div id="meter"><div id="meter-fill"></div><span id="meter-text">Giggle meter</span></div></div>
       <button id="goal"><span id="goal-fill"></span><span id="goal-text"></span><span id="goal-prize"></span></button>
     </div>
   </main>
@@ -42,6 +42,7 @@
   <div id="ad-wait" hidden>One moment...</div>
   <div id="modal" hidden><div id="sheet" role="dialog" aria-modal="true"></div></div>
 </div>
+<div id="grain"></div>
 <div id="loading">Loading...</div>
 <script type="module" src="main.js"></script>
 </body>

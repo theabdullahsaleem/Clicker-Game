@@ -144,6 +144,7 @@ function input() {
   $('btn-sound').onclick = () => { const on = !(s.sound || s.music); s.sound = s.music = on; syncSound(); Audio.play('tab'); save(); };
 }
 function resize() {
+  const row = $(innerHeight > innerWidth || innerHeight <= 520 ? 'meter-row' : 'side'), pw = $('powers'); if (pw.parentNode !== row) row.append(pw);
   const st = $('stage'), w = st.clientWidth, h = st.clientHeight; if (!w || !h) return;
   const hud = $('hud').offsetHeight + 8, bottom = $('bottom').offsetHeight + 14; scene.pad = { top: Math.min(hud, h * .3), bottom: Math.min(bottom, h * .25) };
   scene.resize(w, h, Math.min(maxDpr, window.devicePixelRatio || 1));

@@ -31,7 +31,7 @@ function levelUp() {
 function foundTreasure(t) { if (!t) return; ui.toast(t.id, `Treasure: ${t.name}`, '+3% earnings forever'); if (ui.tab === 'album') ui.open('album'); }
 function hitPirate(p) {
   const q = scene.ship; q.hp--; q.hit = 1; Audio.play('hit'); scene.burst(p[0], p[1] - 40, 3, true); if (q.hp > 0) return;
-  q.gone = .01; q.won = true; const r = G.beatPirate(s); Audio.play('win'); scene.burst(p[0], p[1] - 40, 34, true); scene.text(p[0], p[1] - 90, '+' + fmt(r.value), '#ffe28a', 42);
+  q.gone = .01; q.won = true; const r = G.beatPirate(s); Audio.play('win'); scene.burst(p[0], p[1] - 40, 34, true); scene.text(p[0], p[1] - 90, '+' + fmt(r.value), '#efb73e', 42);
   ui.toast('pirate', 'Pirates chased off!', `+${fmt(r.value)} pearls`); foundTreasure(r.treasure); if (r.level) levelUp(); save(); ui.update();
 }
 function bondInfo() {
@@ -42,7 +42,7 @@ function bondInfo() {
   });
 }
 const act = {
-  power(id) { const r = G.usePower(s, id); if (!r) return Audio.play('no'); Audio.play(id === 'song' ? 'song' : 'power'); scene.idle = 0; scene.happy = 1; if (id === 'rain') { scene.rain(); scene.text(0, -170, '+' + fmt(r.value), '#ffe28a', 42); } ui.update(); },
+  power(id) { const r = G.usePower(s, id); if (!r) return Audio.play('no'); Audio.play(id === 'song' ? 'song' : 'power'); scene.idle = 0; scene.happy = 1; if (id === 'rain') { scene.rain(); scene.text(0, -170, '+' + fmt(r.value), '#efb73e', 42); } ui.update(); },
   sound: n => Audio.play(n),
   hire(id, n) { const before = G.milestonesHit(s.workers[id] || 0); if (!G.buyWorker(s, id, n)) return Audio.play('no'); scene.popWorker(id); Audio.play('buy'); if (G.milestonesHit(s.workers[id]) > before) { Audio.play('upgrade'); ui.toast(id, `${G.WORKER[id].name} x${s.workers[id]}`, 'Earnings doubled!'); } ui.update(); },
   upgrade(id) { if (!G.buyUpgrade(s, id)) return Audio.play('no'); Audio.play('upgrade'); scene.burst(0, -150, 14, true); ui.update(); },
@@ -59,10 +59,10 @@ const act = {
   },
 };
 function awards() { for (const a of G.checkAwards(s)) { ui.toast('trophy', a.name, 'Award: +2% earnings'); Audio.play('goal'); } }
-function claim() { const v = G.claimGoal(s); if (!v) return; Audio.play('goal'); scene.burst(0, -60, 16, true); scene.text(0, -170, '+' + fmt(v), '#ffe28a', 40); ui.update(); }
+function claim() { const v = G.claimGoal(s); if (!v) return; Audio.play('goal'); scene.burst(0, -60, 16, true); scene.text(0, -170, '+' + fmt(v), '#efb73e', 40); ui.update(); }
 function catchFish(p) {
   const r = G.catchFish(s); if (Math.random() < .12) foundTreasure(G.findTreasure(s)); scene.fish = null; scene.burst(p[0], p[1], 22, true); Audio.play('fish');
-  scene.text(p[0], p[1] - 30, r.type === 'pearls' ? '+' + fmt(r.value) : r.type === 'rush' ? 'Golden Rush! x5' : 'Magic Feather! x8', '#ffe28a', 36); ui.update();
+  scene.text(p[0], p[1] - 30, r.type === 'pearls' ? '+' + fmt(r.value) : r.type === 'rush' ? 'Golden Rush! x5' : 'Magic Feather! x8', '#efb73e', 36); ui.update();
 }
 /** Plays an ad with the game paused, covered and muted. */
 async function ad(type) {
@@ -144,10 +144,19 @@ function input() {
   $('btn-sound').onclick = () => { const on = !(s.sound || s.music); s.sound = s.music = on; syncSound(); Audio.play('tab'); save(); };
 }
 function resize() {
+  const row = $(innerHeight > innerWidth || innerHeight <= 520 ? 'meter-row' : 'side'), pw = $('powers'); if (pw.parentNode !== row) row.append(pw);
   const st = $('stage'), w = st.clientWidth, h = st.clientHeight; if (!w || !h) return;
   const hud = $('hud').offsetHeight + 8, bottom = $('bottom').offsetHeight + 14; scene.pad = { top: Math.min(hud, h * .3), bottom: Math.min(bottom, h * .25) };
   scene.resize(w, h, Math.min(maxDpr, window.devicePixelRatio || 1));
   $('hint').style.left = scene.x0 - 40 * scene.k + 'px'; $('hint').style.top = scene.y0 - 70 * scene.k + 'px';
+}
+
+/** Specks and fibres, like cheap drawing paper. */
+function grain() {
+  const c = document.createElement('canvas'), n = 220, g = c.getContext('2d'); c.width = c.height = n;
+  for (let i = 0; i < 2600; i++) { g.fillStyle = Math.random() < .5 ? `rgba(60,45,20,${Math.random() * .11})` : `rgba(255,250,235,${Math.random() * .16})`; g.fillRect(Math.random() * n, Math.random() * n, 1 + Math.random() * 1.4, 1); }
+  g.strokeStyle = 'rgba(60,45,20,.07)'; for (let i = 0; i < 26; i++) { const x = Math.random() * n, y = Math.random() * n; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.random() * 14 - 7, y + Math.random() * 14 - 7); g.stroke(); }
+  $('grain').style.backgroundImage = `url(${c.toDataURL()})`;
 }
 
 /* ---------- loop ---------- */
@@ -185,11 +194,11 @@ const loop = now => { requestAnimationFrame(loop); watchSpeed((now - last) / 100
 function loggedIn() { resetting = true; setTimeout(() => location.reload(), 1200); }
 
 async function boot() {
-  const fonts = document.fonts ? Promise.race([Promise.all([document.fonts.load('20px "Lilita One"'), document.fonts.load('16px Fredoka')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0;
+  const fonts = document.fonts ? Promise.race([Promise.all([document.fonts.load('20px "Whaley Cut"'), document.fonts.load('16px "Whaley Hand"')]), new Promise(r => setTimeout(r, 2500))]).catch(() => {}) : 0;
   await Promise.all([Sdk.initSdk(), fonts]);
   player = await Sdk.username();
   s = load(); G.rollQuests(s); view.sleepy = s.stats.clicks === 0;
-  $('app').hidden = false; paintStatic(); scene = new Scene($('scene'));
+  $('app').hidden = false; grain(); paintStatic(); scene = new Scene($('scene'));
   const cur = document.createElement('canvas'); cur.width = cur.height = 44; icon(cur.getContext('2d'), 'hand', 44); $('stage').style.cursor = `url(${cur.toDataURL()}) 20 22, pointer`; ui = new UI(s, act);
   Sdk.onLogin(loggedIn);
   Sdk.onMuteSetting(m => { Audio.setAudio({ forced: m }); syncSound(); }); syncSound(); input(); resize();
